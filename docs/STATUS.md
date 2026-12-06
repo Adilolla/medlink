@@ -1,23 +1,24 @@
 # Implementation status
 
-## Done
+## Complete
 
-- Independent repository initialized in the requested project directory.
-- Deterministic synthetic seed data and replayable signature scenario.
-- Local typed-by-contract domain adapter for order approval, exact matching, reservation, quarantine/recovery, and replenishment.
-- Replayable end-to-end workflow test covering extraction draft, clinician approval, patient reservation, refrigerator failure, alternative confirmation, and supplier approval.
-- Automated tests covering invariants, idempotency, stale/quarantined/expired inventory, no-match behavior, recovery, and supplier allocation.
-- Foundry Ontology/Actions/Workshop and AIP extraction specifications.
+- Independent React/TypeScript + FastAPI + SQLite application.
+- Four connected operational views: consultation, fulfillment, pharmacy operations, and supply chain.
+- Optional Ollama structured extraction with an explicitly labelled deterministic synthetic fallback.
+- Physician correction and approval path before inventory actions.
+- Exact-match ranking, inventory/appointment reservation, refrigeration failure, patient-confirmed recovery, and replenishment approval.
+- 9 automated backend tests, frontend production build, CI workflow, and synthetic benchmark.
 
-## Blocked / not claimed
+## Environment notes
 
-- Native Foundry access, enrollment identifiers, model availability, quotas, and permissions were not available in this workspace. No native resource or live AIP result is claimed.
-- Screenshots/GIFs and native Workshop verification require an authenticated Foundry enrollment.
+- Ollama is not installed in the current environment, so the latest UI verification uses the deterministic fallback. The integration is implemented but not claimed as live Ollama verification.
+- whisper.cpp remains optional; transcript input is the supported zero-dependency path.
+- No GitHub remote was configured, so no push is claimed.
 
-## Next smallest action
+## Latest evidence
 
-Open `docs/FOUNDRY_SETUP.md`, confirm an allowed AIP model and project permissions, then create the listed Ontology objects and first `ApproveTreatmentOrder` Action. Export only non-sensitive generated types/configuration needed for the next integration step.
+`PYTHONPATH=. pytest -q` → 9 passed.
 
-## Evidence
+`npm run build --prefix frontend` → Vite production build passed.
 
-Latest local run (2026-12-06): `8` tests passed in `0.001s`. The deterministic synthetic benchmark processed `20` orders: exact-match workflow success `20/20`, nearest-only baseline `10/20`, mean selected travel distance `2.224 km`, with no real-world inference intended. Native Foundry/AIP metrics are not available and are not claimed.
+Synthetic benchmark: 20/20 exact-match success, 10/20 nearest-only baseline, mean selected distance 2.224 km.

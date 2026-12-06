@@ -1,58 +1,69 @@
 # MedLink
 
-MedLink is a synthetic, operational treatment-fulfillment workflow for the Palantir Build the Future challenge. It connects a fictional consultation to clinician-reviewed treatment orders, exact inventory and appointment matching, atomic reservation, disruption recovery, and replenishment approval.
+MedLink is a synthetic healthcare operations command center that closes the gap between a clinician’s treatment order and confirmed fulfillment. It supports consultation extraction, human review, exact pharmacy matching, transactional reservation, refrigeration-failure recovery, and supply replenishment.
 
-This repository contains the local domain foundation and the Foundry/AIP deployment specification. The local implementation is a deterministic test adapter; it is not presented as a deployed Foundry application. No real patient, prescription, pharmacy, or healthcare-system data is used.
+This is an independent open-source application for Showcase Your Stuff. It has no mandatory Palantir, cloud, paid API, or hosted-model dependency. All patients, orders, pharmacies, inventory, and transcripts are fictional.
 
-## Current status
+## What works
 
-Phase 1 and the local foundation of Phases 2–3 are implemented: reproducible fixtures, typed domain contracts, extraction validation, matching, reservation, quarantine/recovery, replenishment, tests, and benchmark tooling. Native Foundry enrollment/configuration remains environment-dependent and is documented in [docs/FOUNDRY_SETUP.md](docs/FOUNDRY_SETUP.md).
+1. A synthetic consultation is extracted into a reviewable draft.
+2. A clinician can edit the extracted instruction and approve the order.
+3. The patient sees exact-match pharmacy options with distance, fulfillment time, inventory, and appointment evidence.
+4. Reservation updates inventory and appointment capacity in SQLite.
+5. A pharmacy operator quarantines a vaccine lot after simulated refrigeration failure.
+6. Affected reservations remain visible while the patient confirms an exact-match alternative.
+7. The network operator approves replenishment without pretending supplier stock has arrived.
 
-## Quick start
+## Run locally
 
-Requires Python 3.11+ (standard library only).
+Requirements: Python 3.11+ and Node.js 20+.
 
 ```bash
-python3 data/generate.py
-python3 -m unittest discover -s packages/domain/tests -v
-python3 scripts/benchmark.py
+python3 -m pip install -r requirements.txt
+python3 -m uvicorn backend.main:app --reload --port 8000
+
+# in another terminal
+cd frontend && npm install && npm run dev
 ```
 
-The fixture generator uses a fixed seed and demo clock. It writes only synthetic CSV/JSON data under `data/seed` and `data/scenarios`. See [docs/DEMO.md](docs/DEMO.md) for the three-minute walkthrough and [docs/STATUS.md](docs/STATUS.md) for evidence and blockers.
+Open http://localhost:5173. Use the four views in order: Consultation → Fulfillment → Pharmacy ops → Supply chain. Reset restores the deterministic scenario.
+
+Verification:
+
+```bash
+PYTHONPATH=. pytest -q
+npm run build --prefix frontend
+python3 scripts/benchmark.py
+```
 
 ## Architecture
 
 ```mermaid
-flowchart TD
-  T[Synthetic transcript] --> A[AIP Logic extraction]
-  A --> D[Draft TreatmentOrder]
-  D --> C[Clinician approval Action]
-  C --> O[Approved order]
-  O --> M[Deterministic exact-match function]
-  M --> P[Patient choice]
-  P --> R[ReserveTreatment Action]
-  R --> F[Pharmacy fulfillment]
-  Q[QuarantineLot Action] --> X[Flag affected reservations]
-  X --> M
-  X --> S[Shortfall calculation]
-  S --> U[ApproveReplenishment Action]
+flowchart LR
+  UI[React + TypeScript console] --> API[FastAPI REST API]
+  API --> DB[(SQLite operational snapshot)]
+  API --> DOMAIN[Existing deterministic domain logic]
+  API --> AI[Optional Ollama extraction]
+  AI -.unavailable.-> FALLBACK[Labelled synthetic fallback]
+  DOMAIN --> AUDIT[Auditable workflow events]
+  DOMAIN --> RECOVERY[Exact-match disruption recovery]
+  RECOVERY --> SUPPLY[Shortfall + replenishment]
 ```
 
-Foundry is intended to own operational state through Ontology objects and Actions. AIP extracts explicit clinician intent into a reviewable draft; deterministic rules own safety-critical matching, capacity, inventory, and state transitions.
+SQLite is the single operational source for the local app. The domain layer owns inventory, capacity, eligibility, ranking, idempotency, and state transitions. AI never approves treatment, chooses substitutions, or changes operational state.
 
-## Technology and cost
+## Technology decisions
 
-The local foundation uses Python 3 standard library and `unittest`; it makes no network calls. The target incremental development cost is `$0`, subject to the user’s Foundry enrollment allowances. Native AIP model availability, quotas, and permissions must be verified in the target enrollment before any live run.
+- React, TypeScript, Vite, Tailwind-compatible styling, and Lucide icons provide the command-center UI.
+- FastAPI and Pydantic provide typed request validation.
+- SQLite provides zero-cost persistent local state and WAL-backed writes.
+- Ollama is attempted at `127.0.0.1:11434` using `MEDLINK_OLLAMA_MODEL` (default `qwen2.5:3b`). If unavailable, the UI labels the deterministic fallback.
+- whisper.cpp is optional; transcript input is the supported zero-dependency path.
 
-## Repository map
+## Measured results
 
-- `packages/domain/`: canonical domain contracts and deterministic workflow logic.
-- `data/`: deterministic synthetic fixture generation and scenarios.
-- `foundry/`: Ontology, Action, Workshop, and AIP configuration specifications.
-- `docs/`: architecture, setup, demo, evaluation, status, and decision records.
-- `scripts/benchmark.py`: measured synthetic baseline comparison.
+Latest local verification: 9 backend tests passed and the frontend production build passed. The synthetic benchmark processed 20 orders: exact-match success `20/20`, nearest-only baseline `10/20`, mean selected distance `2.224 km`. These are simulation results, not healthcare outcomes.
 
 ## Safety boundary
 
-This is a demonstration system. It does not diagnose, prescribe, determine clinical eligibility, recommend substitutions, transmit orders, contact patients, or claim real-time inventory. Treatment orders require clinician approval; consequential operational actions require the relevant human approval.
-
+MedLink does not diagnose, prescribe, determine clinical eligibility, recommend substitutions, transmit orders, contact patients, or claim real-time inventory. Treatment drafts require clinician approval; recovery requires patient confirmation. External pharmacy and supplier behavior is simulated and labelled.

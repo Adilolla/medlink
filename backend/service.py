@@ -1,0 +1,170 @@
+"""Application service: SQLite snapshot + existing deterministic domain logic."""
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from dataclasses import asdict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from packages.domain.domain import AppointmentSlot, InventoryLot, Patient, Pharmacy, Product, Replenishment, Status
+from packages.domain.workflow import LocalMedLinkWorkflow
+from .db import SQLiteState
+
+NOW = datetime(2026, 1, 15, 13, tzinfo=timezone.utc)
+CATALOG = {
+    "VAC-FLU-DEMO": Product("VAC-FLU-DEMO", "Demo influenza vaccine", True, True),
+    "MED-001": Product("MED-001", "Demo Medication A", False, False),
+}
+
+
+def iso(value: Any) -> Any:
+    return value.isoformat().replace("+00:00", "Z") if isinstance(value, datetime) else value
+
+
+def build_workflow() -> LocalMedLinkWorkflow:
+    patient = Patient("P-001", 37.0, -122.0, 20, NOW, NOW + timedelta(hours=5))
+    pharmacies = [
+        Pharmacy("NORTH", "North Pharmacy", 37.01, -122.0, True, True),
+        Pharmacy("CENTRAL", "Central Pharmacy", 37.03, -122.0, True, True),
+        Pharmacy("WEST", "West Pharmacy", 37.05, -122.0, True, True),
+    ]
+    lots = {
+        "L-N-FLU": InventoryLot("L-N-FLU", "NORTH", "VAC-FLU-DEMO", 2, 0, Status.AVAILABLE, NOW + timedelta(days=30), NOW),
+        "L-N-MED": InventoryLot("L-N-MED", "NORTH", "MED-001", 2, 0, Status.AVAILABLE, NOW + timedelta(days=30), NOW),
+        "L-C-FLU": InventoryLot("L-C-FLU", "CENTRAL", "VAC-FLU-DEMO", 2, 0, Status.AVAILABLE, NOW + timedelta(days=30), NOW),
+        "L-C-MED": InventoryLot("L-C-MED", "CENTRAL", "MED-001", 2, 0, Status.AVAILABLE, NOW + timedelta(days=30), NOW),
+    }
+    slots = {
+        "S-N-14": AppointmentSlot("S-N-14", "NORTH", NOW + timedelta(hours=1), NOW + timedelta(hours=1, minutes=15), 2, 0),
+        "S-C-15": AppointmentSlot("S-C-15", "CENTRAL", NOW + timedelta(hours=2), NOW + timedelta(hours=2, minutes=15), 2, 0),
+    }
+    return LocalMedLinkWorkflow(NOW, CATALOG, patient, pharmacies, lots, slots)
+
+
+class MedLinkService:
+    def __init__(self, db: SQLiteState | None = None) -> None:
+        self.db = db or SQLiteState()
+        self.workflow = build_workflow()
+        self.replenishment: Replenishment | None = None
+
+    @property
+    def order(self):
+        return next(iter(self.workflow.orders.values()), None)
+
+    def _snapshot(self) -> dict[str, Any]:
+        order = self.order
+        options = self.workflow.pharmacy_options(order.order_id) if order and order.status in (Status.APPROVED, Status.NEEDS_REBOOK) else []
+        return {
+            "order": self._order(order),
+            "pharmacies": [asdict(p) for p in self.workflow.pharmacies],
+            "options": [self._option(option) for option in options],
+            "reservations": [self._reservation(r) for r in self.workflow.reservations.values()],
+            "inventory": [self._lot(lot) for lot in self.workflow.lots.values()],
+            "slots": [self._slot(slot) for slot in self.workflow.slots.values()],
+            "events": [asdict(event) for event in self.workflow.events],
+            "replenishment": asdict(self.replenishment) if self.replenishment else None,
+        }
+
+    def persist(self) -> dict[str, Any]:
+        snapshot = self._snapshot()
+        self.db.put("workflow", snapshot)
+        return snapshot
+
+    def reset(self) -> dict[str, Any]:
+        self.workflow = build_workflow(); self.replenishment = None
+        return self.persist()
+
+    def _order(self, order):
+        if not order: return None
+        value = asdict(order); value["status"] = order.status.value
+        return value
+
+    def _option(self, option):
+        value = asdict(option); value["fulfillment_at"] = iso(option.fulfillment_at)
+        return value
+
+    def _reservation(self, reservation):
+        value = asdict(reservation); value["status"] = reservation.status.value
+        return value
+
+    def _lot(self, lot):
+        value = asdict(lot); value["status"] = lot.status.value; value["expires_at"] = iso(lot.expires_at); value["updated_at"] = iso(lot.updated_at)
+        return value
+
+    def _slot(self, slot):
+        value = asdict(slot); value["starts_at"] = iso(slot.starts_at); value["ends_at"] = iso(slot.ends_at)
+        return value
+
+    def extract(self, transcript: str) -> tuple[dict[str, Any], str]:
+        output = self._ollama_extract(transcript)
+        if output:
+            return output, "ollama"
+        lower = transcript.lower()
+        items = []
+        if "influenza vaccine" in lower or "flu vaccine" in lower:
+            quote = "I am ordering the influenza vaccine for you."
+            items.append({"productId":"VAC-FLU-DEMO","quantity":1,"requiresAppointment":True,"explicitInstructions":"Arrange influenza vaccination","evidenceQuote":quote,"reviewRequired":True})
+        if "demo medication a" in lower:
+            quote = "I am also prescribing one package of Demo Medication A."
+            items.append({"productId":"MED-001","quantity":1,"requiresAppointment":False,"explicitInstructions":"One package of Demo Medication A","evidenceQuote":quote,"reviewRequired":True})
+        return {"items":items,"ambiguities":[] if items else ["No unambiguous catalog item found"],"status":"DRAFT_REVIEW_REQUIRED"}, "synthetic-fallback"
+
+    def _ollama_extract(self, transcript: str) -> dict[str, Any] | None:
+        if os.getenv("MEDLINK_AI_PROVIDER", "ollama") != "ollama": return None
+        model = os.getenv("MEDLINK_OLLAMA_MODEL", "qwen2.5:3b")
+        prompt = ("Return JSON only with keys items, ambiguities, status. Extract only explicit current clinician orders "
+                  "from this synthetic transcript; use productId VAC-FLU-DEMO or MED-001, quote exact text, and never infer. "
+                  f"Transcript: {transcript}")
+        request = urllib.request.Request(os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434") + "/api/generate", data=json.dumps({"model":model,"prompt":prompt,"format":"json","stream":False}).encode(), headers={"Content-Type":"application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=2) as response:
+                raw = json.loads(response.read().decode()).get("response", "")
+                return json.loads(raw)
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError):
+            return None
+
+    def create_draft(self, transcript: str) -> dict[str, Any]:
+        output, provider = self.extract(transcript)
+        self.workflow.submit_extraction("O-001", "P-001", "CL-001", transcript, output)
+        snapshot = self.persist(); snapshot["ai_provider"] = provider; return snapshot
+
+    def approve(self, clinician_id: str, corrections: list[dict[str, Any]]) -> dict[str, Any]:
+        order = self.order
+        if corrections:
+            current = {item.item_id: item for item in order.items}
+            for correction in corrections:
+                item = current.get(correction.get("item_id"))
+                if item is None:
+                    raise ValueError("correction references an unknown item")
+                if "explicit_instructions" in correction:
+                    item.explicit_instructions = str(correction["explicit_instructions"]).strip()
+                    if not item.explicit_instructions:
+                        raise ValueError("correction cannot be empty")
+        self.workflow.approve_treatment(order.order_id, clinician_id)
+        return self.persist()
+
+    def reserve(self, option: dict[str, Any], request_key: str) -> dict[str, Any]:
+        from packages.domain.domain import MatchOption
+        parsed = MatchOption(option["pharmacy_id"], float(option["distance_km"]), datetime.fromisoformat(option["fulfillment_at"].replace("Z", "+00:00")), option["lot_ids"], option.get("slot_id"), tuple(option.get("reasons", [])))
+        self.workflow.reserve_treatment(self.order.order_id, parsed, request_key)
+        return self.persist()
+
+    def disrupt(self, lot_id: str) -> dict[str, Any]:
+        self.workflow.simulate_refrigerator_failure(lot_id)
+        return self.persist()
+
+    def recover(self, option: dict[str, Any], request_key: str, patient_confirmed: bool) -> dict[str, Any]:
+        if not patient_confirmed: raise ValueError("patient confirmation is required")
+        from packages.domain.domain import MatchOption
+        parsed = MatchOption(option["pharmacy_id"], float(option["distance_km"]), datetime.fromisoformat(option["fulfillment_at"].replace("Z", "+00:00")), option["lot_ids"], option.get("slot_id"), tuple(option.get("reasons", [])))
+        self.workflow.approve_recovery(self.order.order_id, parsed, request_key)
+        return self.persist()
+
+    def approve_replenishment(self, quantity: int, supplier_id: str) -> dict[str, Any]:
+        self.replenishment = Replenishment("RP-001", "NORTH", "VAC-FLU-DEMO", quantity, supplier_id, 5)
+        self.workflow.propose_replenishment(self.replenishment)
+        return self.persist()

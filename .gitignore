@@ -9,5 +9,10 @@ coverage.xml
 htmlcov/
 dist/
 build/
+node_modules/
+frontend/dist/
+data/*.sqlite3
+data/*.sqlite3-shm
+data/*.sqlite3-wal
 *.log
 

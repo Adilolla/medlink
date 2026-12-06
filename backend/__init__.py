@@ -1,0 +1,1 @@
+"""MedLink local FastAPI application."""

@@ -1,26 +1,24 @@
-# Architecture and decisions
+# MedLink architecture
 
 ```mermaid
-flowchart LR
-  subgraph Foundry[Native Foundry target]
-    D[CSV/Pipeline Builder] --> O[Ontology objects]
-    O --> A[Actions + Functions]
-    A --> W[Workshop operational views]
-    T[Transcript] --> L[AIP Logic]
-    L --> O
-  end
-  subgraph Local[Local verification]
-    F[Fixtures] --> V[Pure domain functions]
-    V --> U[unittest + benchmark]
-  end
-  Local -.same contracts.-> Foundry
+flowchart TD
+  T[Synthetic consultation] --> UI[Consultation view]
+  UI --> X[Optional Ollama extraction]
+  X --> D[Reviewable draft]
+  D --> H[Clinician approval]
+  H --> O[(SQLite TreatmentOrder)]
+  O --> M[Deterministic exact-match engine]
+  M --> P[Patient selection]
+  P --> R[Transactional reservation]
+  R --> S[(SQLite inventory + appointment state)]
+  S --> Q[Pharmacy quarantine action]
+  Q --> C[Affected reservation recovery]
+  C --> A[Patient-confirmed alternative]
+  A --> N[Replenishment recommendation]
 ```
 
-Decisions:
+The app keeps a connected operational model: orders contain items, items map to products, pharmacies own lots and slots, reservations hold exact lots, disruptions reference quarantined lots, and replenishment proposals reference pharmacy/product/supplier. The workflow service is the only mutation boundary.
 
-1. Python standard library is the local canonical implementation to keep setup cost at zero and make tests reproducible. Foundry Functions should port these pure contracts without changing behavior.
-2. Inventory, capacity, eligibility, ranking, and state transitions are deterministic. AIP only extracts explicit text and explains computed evidence.
-3. One lot per item is used in P0. Multi-pharmacy partial fulfillment and substitutions are manual-review outcomes.
-4. Idempotency keys are required on reservations and replenishment approval. Historical disrupted reservations remain visible.
+SQLite is the local source of truth; the service persists a JSON snapshot after each action and uses WAL mode. Critical decisions remain deterministic. Ollama output is validated against the catalog and transcript evidence before a draft is created.
 
-Alternatives considered: a React-first app would risk a second source of truth; a hosted LLM would add cost and a non-native integration; an optimizer would add complexity before the exact-match workflow is proven.
+The original Foundry-specific design was replaced because developer enrollment is unavailable. This architecture preserves connected entities, human approval, auditable state transitions, and disruption recovery without claiming unavailable platform resources.

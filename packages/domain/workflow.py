@@ -9,13 +9,22 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from domain import (
-    AppointmentSlot, InventoryLot, MatchOption, OrderItem, Patient, Pharmacy,
-    Product, Replenishment, Reservation, Status, TreatmentOrder,
-    approve_order, approve_replenishment, quarantine_and_recover, rank_matches,
-    reserve_treatment,
-)
-from extraction import validate_extraction
+try:  # Package import for the FastAPI application.
+    from .domain import (
+        AppointmentSlot, InventoryLot, MatchOption, OrderItem, Patient, Pharmacy,
+        Product, Replenishment, Reservation, Status, TreatmentOrder,
+        approve_order, approve_replenishment, quarantine_and_recover, rank_matches,
+        reserve_treatment,
+    )
+    from .extraction import validate_extraction
+except ImportError:  # Direct import retained for the original standalone tests.
+    from domain import (
+        AppointmentSlot, InventoryLot, MatchOption, OrderItem, Patient, Pharmacy,
+        Product, Replenishment, Reservation, Status, TreatmentOrder,
+        approve_order, approve_replenishment, quarantine_and_recover, rank_matches,
+        reserve_treatment,
+    )
+    from extraction import validate_extraction
 
 
 @dataclass
