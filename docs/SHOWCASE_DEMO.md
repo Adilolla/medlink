@@ -10,11 +10,11 @@
 
 **1:05–1:20 — Supply response.** Open Supply chain and approve the replenishment proposal. Show supplier stock reserved but not falsely received. “The same operational event produces an auditable upstream response.”
 
-**1:20–1:30 — Engineering close.** Show the README architecture diagram and mention 10 passing backend tests, a passing production build, and the synthetic benchmark result. State clearly: local open-source app, optional Ollama, simulated external pharmacy/supplier systems, no real patient data.
+**1:20–1:30 — Engineering close.** Show the README architecture diagram and mention 10 passing backend tests, a passing production build, verified local Ollama extraction with `qwen2.5:3b`, and the synthetic benchmark result. State clearly: local open-source app, simulated external pharmacy/supplier systems, no real patient data.
 
 ## Recording checklist
 
 - Start FastAPI and Vite from a clean scenario.
-- If Ollama is unavailable, keep the visible fallback label; never call it live AI.
+- Confirm the visible `ollama` provider label before calling the extraction live AI; if unavailable, keep the visible fallback label.
 - Use the Reset scenario button before recording.
 - Keep browser zoom at 100% and capture the Consultation, Fulfillment, Pharmacy ops, and Supply chain views.

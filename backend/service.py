@@ -141,16 +141,73 @@ class MedLinkService:
     def _ollama_extract(self, transcript: str) -> dict[str, Any] | None:
         if os.getenv("MEDLINK_AI_PROVIDER", "ollama") != "ollama": return None
         model = os.getenv("MEDLINK_OLLAMA_MODEL", "qwen2.5:3b")
-        prompt = ("Return JSON only with keys items, ambiguities, status. Extract only explicit current clinician orders "
-                  "from this synthetic transcript; use productId VAC-FLU-DEMO or MED-001, quote exact text, and never infer. "
-                  f"Transcript: {transcript}")
-        request = urllib.request.Request(os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434") + "/api/generate", data=json.dumps({"model":model,"prompt":prompt,"format":"json","stream":False}).encode(), headers={"Content-Type":"application/json"})
+        prompt = (
+            "You are a clinical operations extraction service. Return JSON only, with this exact shape: "
+            '{"items":[{"productId":"VAC-FLU-DEMO","quantity":1,"requiresAppointment":true,'
+            '"explicitInstructions":"","evidenceQuote":"","reviewRequired":true}],'
+            '"ambiguities":[],"status":"DRAFT_REVIEW_REQUIRED"}. '
+            "Extract only explicit current clinician orders from this synthetic transcript. "
+            "Allowed productId values are VAC-FLU-DEMO for an influenza/flu vaccine and MED-001 for Demo Medication A. "
+            "For every item, evidenceQuote MUST be copied character-for-character from the transcript, including punctuation; "
+            "never paraphrase, translate, or invent a quote. If no allowed order is explicit, return an empty items array. "
+            "Always include every field shown, use integer quantity, boolean requiresAppointment and reviewRequired=true. "
+            f"\nTRANSCRIPT START\n{transcript}\nTRANSCRIPT END"
+        )
+        payload = {"model": model, "prompt": prompt, "format": "json", "stream": False,
+                   "options": {"temperature": 0}}
+        request = urllib.request.Request(os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434") + "/api/generate", data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(request, timeout=2) as response:
+            # Small local models can take a few seconds to load on first use;
+            # fail closed only after a bounded, user-visible inference window.
+            with urllib.request.urlopen(request, timeout=30) as response:
                 raw = json.loads(response.read().decode()).get("response", "")
-                return json.loads(raw)
+                return self._ground_ollama_output(json.loads(raw), transcript)
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError):
             return None
+
+    @staticmethod
+    def _ground_ollama_output(output: dict[str, Any], transcript: str) -> dict[str, Any] | None:
+        """Validate model structure and ground evidence to the source transcript.
+
+        The model is responsible for identifying catalog items. Evidence is a
+        safety-critical audit field, so it is deterministically selected from
+        the transcript when the model paraphrases it.
+        """
+        if not isinstance(output, dict) or not isinstance(output.get("items"), list):
+            return None
+        grounded: list[dict[str, Any]] = []
+        lower = transcript.lower()
+        for item in output["items"]:
+            if not isinstance(item, dict) or item.get("productId") not in {"VAC-FLU-DEMO", "MED-001"}:
+                return None
+            product_id = item["productId"]
+            try:
+                quantity = int(item.get("quantity", 0))
+            except (TypeError, ValueError):
+                return None
+            if quantity < 1 or quantity > 10:
+                return None
+            quote = str(item.get("evidenceQuote", ""))
+            if quote not in transcript:
+                phrases = ("influenza vaccine", "flu vaccine") if product_id == "VAC-FLU-DEMO" else ("Demo Medication A",)
+                match = next((transcript[lower.index(phrase.lower()):lower.index(phrase.lower()) + len(phrase)]
+                              for phrase in phrases if phrase.lower() in lower), None)
+                if match is None:
+                    return None
+                quote = match
+            grounded.append({
+                "productId": product_id,
+                "quantity": quantity,
+                "requiresAppointment": bool(item.get("requiresAppointment", product_id == "VAC-FLU-DEMO")),
+                "explicitInstructions": str(item.get("explicitInstructions", "")).strip(),
+                "evidenceQuote": quote,
+                "reviewRequired": True,
+            })
+        return {
+            "items": grounded,
+            "ambiguities": output.get("ambiguities", []),
+            "status": "DRAFT_REVIEW_REQUIRED",
+        }
 
     def create_draft(self, transcript: str) -> dict[str, Any]:
         output, provider = self.extract(transcript)

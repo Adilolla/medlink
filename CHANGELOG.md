@@ -12,3 +12,9 @@
 - Added deterministic synthetic MedLink fixtures and core domain contracts.
 - Added extraction validation, exact-match ranking, reservation, disruption recovery, and replenishment logic.
 - Added unit/integration tests, benchmark script, and Foundry/AIP setup specifications.
+# Unreleased
+
+- Verified local Ollama `qwen2.5:3b` structured extraction end to end.
+- Added schema validation and deterministic transcript evidence grounding for model output.
+- Recorded the display-permission screenshot limitation without adding fabricated assets.
+

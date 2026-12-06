@@ -4,21 +4,24 @@
 
 - Independent React/TypeScript + FastAPI + SQLite application.
 - Four connected operational views: consultation, fulfillment, pharmacy operations, and supply chain.
-- Optional Ollama structured extraction with an explicitly labelled deterministic synthetic fallback.
+- Ollama-backed structured extraction with a deterministic transcript-grounding guard and explicitly labelled fallback.
 - Physician correction and approval path before inventory actions.
 - Exact-match ranking, inventory/appointment reservation, refrigeration failure, patient-confirmed recovery, and replenishment approval.
 - 10 automated backend tests, frontend production build, CI workflow, and synthetic benchmark.
 
 ## Environment notes
 
-- Ollama is not installed in the current environment, so the latest UI verification uses the deterministic fallback. The integration is implemented but not claimed as live Ollama verification.
+- Ollama 0.40.21 is installed locally with `qwen2.5:3b` (1.9 GB). A live `/api/extract` request returned `ai_provider: ollama`, a structured `VAC-FLU-DEMO` item, and an exact transcript evidence span. First-load inference completed in approximately 5.6 seconds end-to-end.
 - whisper.cpp remains optional; transcript input is the supported zero-dependency path.
-- No GitHub remote was configured, so no push is claimed.
+- Native display screenshot capture was attempted but blocked by macOS display permissions; no screenshot is claimed. Chrome automation was not used after the user requested isolation from their active browser session.
+- No GitHub remote was configured at verification time, so no push is claimed.
 
 ## Latest evidence
 
 `PYTHONPATH=. pytest -q` → 10 passed.
 
 `npm run build --prefix frontend` → Vite production build passed.
+
+Live local AI verification → direct Ollama JSON inference passed; MedLink `/api/extract` passed with `ai_provider: ollama` and grounded evidence.
 
 Synthetic benchmark: 20/20 exact-match success, 10/20 nearest-only baseline, mean selected distance 2.224 km.

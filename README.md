@@ -57,12 +57,16 @@ SQLite is the single operational source for the local app. The domain layer owns
 - React, TypeScript, Vite, Tailwind-compatible styling, and Lucide icons provide the command-center UI.
 - FastAPI and Pydantic provide typed request validation.
 - SQLite provides zero-cost persistent local state and WAL-backed writes.
-- Ollama is attempted at `127.0.0.1:11434` using `MEDLINK_OLLAMA_MODEL` (default `qwen2.5:3b`). If unavailable, the UI labels the deterministic fallback.
+- Ollama runs locally at `127.0.0.1:11434` using `MEDLINK_OLLAMA_MODEL` (default `qwen2.5:3b`). The verified path grounds model-selected items to exact transcript spans; if Ollama is unavailable, the UI labels the deterministic fallback.
 - whisper.cpp is optional; transcript input is the supported zero-dependency path.
 
 ## Measured results
 
-Latest local verification: 10 backend tests passed and the frontend production build passed. The synthetic benchmark processed 20 orders: exact-match success `20/20`, nearest-only baseline `10/20`, mean selected distance `2.224 km`. These are simulation results, not healthcare outcomes.
+Latest local verification: 10 backend tests passed, the frontend production build passed, direct Ollama JSON inference passed, and the live MedLink extraction endpoint returned `ai_provider: ollama` with grounded evidence using `qwen2.5:3b`. The synthetic benchmark processed 20 orders: exact-match success `20/20`, nearest-only baseline `10/20`, mean selected distance `2.224 km`. These are simulation results, not healthcare outcomes.
+
+## Evidence and screenshots
+
+The application was visually inspected in the local browser. Native screenshot export was attempted, but the host display denied capture permission; no synthetic or unverified screenshots are included. Run the app locally and follow [`docs/SHOWCASE_DEMO.md`](docs/SHOWCASE_DEMO.md) to capture the four views on a machine with display capture permission.
 
 ## Safety boundary
 
