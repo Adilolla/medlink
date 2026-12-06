@@ -98,8 +98,8 @@ def approve_order(order: TreatmentOrder, clinician_id: str, catalog: dict[str, P
 def rank_matches(order: TreatmentOrder, patient: Patient, pharmacies: Iterable[Pharmacy],
                  lots: Iterable[InventoryLot], slots: Iterable[AppointmentSlot], now: datetime,
                  freshness_hours: int = 24) -> list[MatchOption]:
-    if order.status != Status.APPROVED:
-        raise ValueError("only approved orders can be matched")
+    if order.status not in (Status.APPROVED, Status.NEEDS_REBOOK):
+        raise ValueError("only approved or recovery orders can be matched")
     lots_by_key = {(l.pharmacy_id, l.product_id): l for l in lots}
     slots_by_pharmacy: dict[str, list[AppointmentSlot]] = {}
     for slot in slots:
@@ -136,7 +136,7 @@ def reserve_treatment(order: TreatmentOrder, option: MatchOption, lots: dict[str
                       slots: dict[str, AppointmentSlot], request_key: str,
                       existing: dict[str, Reservation]) -> Reservation:
     if request_key in existing: return existing[request_key]
-    if order.status != Status.APPROVED: raise ValueError("order is not approved")
+    if order.status not in (Status.APPROVED, Status.NEEDS_REBOOK): raise ValueError("order is not approved or awaiting recovery")
     if any(lots[lid].status != Status.AVAILABLE for lid in option.lot_ids.values()): raise ValueError("lot unavailable")
     for item in order.items:
         lot = lots[option.lot_ids[item.item_id]]
