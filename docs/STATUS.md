@@ -5,6 +5,7 @@
 - Independent repository initialized in the requested project directory.
 - Deterministic synthetic seed data and replayable signature scenario.
 - Local typed-by-contract domain adapter for order approval, exact matching, reservation, quarantine/recovery, and replenishment.
+- Replayable end-to-end workflow test covering extraction draft, clinician approval, patient reservation, refrigerator failure, alternative confirmation, and supplier approval.
 - Automated tests covering invariants, idempotency, stale/quarantined/expired inventory, no-match behavior, recovery, and supplier allocation.
 - Foundry Ontology/Actions/Workshop and AIP extraction specifications.
 
@@ -19,4 +20,4 @@ Open `docs/FOUNDRY_SETUP.md`, confirm an allowed AIP model and project permissio
 
 ## Evidence
 
-Latest local run (2026-12-06): `7` tests passed in `0.000s`. The deterministic synthetic benchmark processed `20` orders: exact-match workflow success `20/20`, nearest-only baseline `10/20`, mean selected travel distance `2.224 km`, with no real-world inference intended. Native Foundry/AIP metrics are not available and are not claimed.
+Latest local run (2026-12-06): `8` tests passed in `0.001s`. The deterministic synthetic benchmark processed `20` orders: exact-match workflow success `20/20`, nearest-only baseline `10/20`, mean selected travel distance `2.224 km`, with no real-world inference intended. Native Foundry/AIP metrics are not available and are not claimed.
