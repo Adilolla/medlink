@@ -19,4 +19,4 @@ Open `docs/FOUNDRY_SETUP.md`, confirm an allowed AIP model and project permissio
 
 ## Evidence
 
-Run `python3 -m unittest discover -s packages/domain/tests -v` and `python3 scripts/benchmark.py`. Results must be recorded from the current run; this file intentionally does not invent native Foundry metrics.
+Latest local run (2026-12-06): `7` tests passed in `0.000s`. The deterministic synthetic benchmark processed `20` orders: exact-match workflow success `20/20`, nearest-only baseline `10/20`, mean selected travel distance `2.224 km`, with no real-world inference intended. Native Foundry/AIP metrics are not available and are not claimed.
