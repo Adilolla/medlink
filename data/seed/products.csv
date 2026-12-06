@@ -1,0 +1,3 @@
+productId,displayName,category,requiresColdChain
+VAC-FLU-DEMO,Demo influenza vaccine,VACCINE,true
+MED-001,Demo Medication A,MEDICATION,false

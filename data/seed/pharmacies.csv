@@ -1,0 +1,4 @@
+pharmacyId,displayName,latitude,longitude,active,offersVaccinations
+NORTH,North Pharmacy,37.0100,-122.0000,true,true
+CENTRAL,Central Pharmacy,37.0300,-122.0000,true,true
+WEST,West Pharmacy,37.0500,-122.0000,true,true

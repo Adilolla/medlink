@@ -1,0 +1,22 @@
+{
+  "scenarioId": "signature-001",
+  "demoClock": "2026-01-15T13:00:00Z",
+  "transcript": "Clinician: I am ordering the influenza vaccine for you. I am also prescribing one package of Demo Medication A.",
+  "orderId": "O-001",
+  "patientId": "P-001",
+  "orderItems": [
+    {
+      "itemId": "I-FLU",
+      "productId": "VAC-FLU-DEMO",
+      "quantity": 1,
+      "requiresAppointment": true
+    },
+    {
+      "itemId": "I-MED",
+      "productId": "MED-001",
+      "quantity": 1,
+      "requiresAppointment": false
+    }
+  ],
+  "disruptionLotId": "L-N-FLU"
+}
