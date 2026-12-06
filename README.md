@@ -62,7 +62,7 @@ SQLite is the single operational source for the local app. The domain layer owns
 
 ## Measured results
 
-Latest local verification: 9 backend tests passed and the frontend production build passed. The synthetic benchmark processed 20 orders: exact-match success `20/20`, nearest-only baseline `10/20`, mean selected distance `2.224 km`. These are simulation results, not healthcare outcomes.
+Latest local verification: 10 backend tests passed and the frontend production build passed. The synthetic benchmark processed 20 orders: exact-match success `20/20`, nearest-only baseline `10/20`, mean selected distance `2.224 km`. These are simulation results, not healthcare outcomes.
 
 ## Safety boundary
 

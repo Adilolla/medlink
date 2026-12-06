@@ -10,8 +10,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from packages.domain.domain import AppointmentSlot, InventoryLot, Patient, Pharmacy, Product, Replenishment, Status
-from packages.domain.workflow import LocalMedLinkWorkflow
+from packages.domain.domain import AppointmentSlot, InventoryLot, OrderItem, Patient, Pharmacy, Product, Replenishment, Reservation, Status, TreatmentOrder, parse_time
+from packages.domain.workflow import LocalMedLinkWorkflow, WorkflowEvent
 from .db import SQLiteState
 
 NOW = datetime(2026, 1, 15, 13, tzinfo=timezone.utc)
@@ -50,6 +50,31 @@ class MedLinkService:
         self.db = db or SQLiteState()
         self.workflow = build_workflow()
         self.replenishment: Replenishment | None = None
+        self._restore(self.db.get("workflow"))
+
+    def _restore(self, snapshot: dict[str, Any] | None) -> None:
+        if not snapshot:
+            return
+        for item in snapshot.get("inventory", []):
+            lot = self.workflow.lots.get(item["lot_id"])
+            if lot:
+                lot.on_hand, lot.reserved, lot.status = item["on_hand"], item["reserved"], Status(item["status"])
+                lot.version = item.get("version", lot.version)
+                lot.expires_at, lot.updated_at = parse_time(item["expires_at"]), parse_time(item["updated_at"])
+        for item in snapshot.get("slots", []):
+            slot = self.workflow.slots.get(item["slot_id"])
+            if slot:
+                slot.booked, slot.capacity, slot.version = item["booked"], item["capacity"], item.get("version", slot.version)
+        order_data = snapshot.get("order")
+        if order_data:
+            items = [OrderItem(item["item_id"], item["product_id"], item["quantity"], item["requires_appointment"], item.get("evidence_quote", ""), item.get("explicit_instructions", "")) for item in order_data["items"]]
+            self.workflow.orders[order_data["order_id"]] = TreatmentOrder(order_data["order_id"], order_data["patient_id"], order_data["clinician_id"], items, Status(order_data["status"]), order_data.get("approved_by"))
+        for item in snapshot.get("reservations", []):
+            self.workflow.reservations[item["request_key"]] = Reservation(item["reservation_id"], item["order_id"], item["pharmacy_id"], item["lot_ids"], item.get("slot_id"), Status(item["status"]), item.get("request_key", ""), item.get("quantities", {}), item.get("recovery_reason"))
+        self.workflow.events = [WorkflowEvent(item["event_type"], item["entity_id"], item["actor_id"], item["reason"]) for item in snapshot.get("events", [])]
+        replenishment = snapshot.get("replenishment")
+        if replenishment:
+            self.replenishment = Replenishment(replenishment["proposal_id"], replenishment["pharmacy_id"], replenishment["product_id"], replenishment["quantity"], replenishment["supplier_id"], replenishment["supplier_free_qty"], replenishment["status"])
 
     @property
     def order(self):

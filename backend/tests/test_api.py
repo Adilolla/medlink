@@ -32,5 +32,13 @@ class ApiWorkflowTest(unittest.TestCase):
         state = self.client.post("/api/replenishment/approve", json={"quantity":1,"supplier_id":"SUP-001"}).json()
         self.assertEqual(state["replenishment"]["status"], "APPROVED")
 
+    def test_sqlite_snapshot_rehydrates_after_service_restart(self):
+        transcript = "Clinician: I am ordering the influenza vaccine for you."
+        self.client.post("/api/extract", json={"transcript": transcript})
+        database = main.service.db
+        restarted = MedLinkService(database)
+        self.assertEqual(restarted.order.status.value, "DRAFT")
+        self.assertEqual(restarted.order.items[0].product_id, "VAC-FLU-DEMO")
+
 
 if __name__ == "__main__": unittest.main()

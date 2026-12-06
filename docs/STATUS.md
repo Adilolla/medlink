@@ -7,7 +7,7 @@
 - Optional Ollama structured extraction with an explicitly labelled deterministic synthetic fallback.
 - Physician correction and approval path before inventory actions.
 - Exact-match ranking, inventory/appointment reservation, refrigeration failure, patient-confirmed recovery, and replenishment approval.
-- 9 automated backend tests, frontend production build, CI workflow, and synthetic benchmark.
+- 10 automated backend tests, frontend production build, CI workflow, and synthetic benchmark.
 
 ## Environment notes
 
@@ -17,7 +17,7 @@
 
 ## Latest evidence
 
-`PYTHONPATH=. pytest -q` → 9 passed.
+`PYTHONPATH=. pytest -q` → 10 passed.
 
 `npm run build --prefix frontend` → Vite production build passed.
 
