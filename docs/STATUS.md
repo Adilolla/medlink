@@ -28,3 +28,7 @@ Current verification after boundary hardening: domain unittest suite and API reg
 Live local AI verification → direct Ollama JSON inference passed; MedLink `/api/extract` passed with `ai_provider: ollama` and grounded evidence.
 
 Synthetic benchmark: 20/20 exact-match success, 10/20 nearest-only baseline, mean selected distance 2.224 km.
+
+## Role-scoped workflow, December 7, 2026
+
+Added persistent isolated workspaces, recording consent, real local Whisper and Qwen adapters, editable approval, patient-owned pickup, pharmacy status, quarantine and simulated supplier approval. The legacy SQLite snapshot remains readable. The complete original baseline passed before implementation.

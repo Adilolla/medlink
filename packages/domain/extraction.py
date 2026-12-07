@@ -11,7 +11,7 @@ def validate_extraction(payload: Any, transcript: str, catalog: set[str]) -> dic
         if not isinstance(item, dict) or item.get("productId") not in catalog or not isinstance(item.get("quantity"), int) or item["quantity"] <= 0:
             raise ValueError("invalid extracted item")
         quote = item.get("evidenceQuote")
-        if not isinstance(quote, str) or not re.sub(r"\s+", " ", quote).strip() in re.sub(r"\s+", " ", transcript):
+        if not isinstance(quote, str) or not quote.strip() or not re.sub(r"\s+", " ", quote).strip() in re.sub(r"\s+", " ", transcript):
             raise ValueError("evidence quote is not in transcript")
         if item["productId"] in seen: raise ValueError("duplicate extracted product")
         seen.add(item["productId"])

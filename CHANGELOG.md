@@ -23,3 +23,8 @@
 - Hardened order mutation endpoints against wrong order IDs and tampered pharmacy option payloads.
 - Added regression coverage for pre-extraction approval and server-side option resolution.
 
+
+## 0.3.0 — December 7, 2026
+
+- Added role-scoped synthetic workspaces with consent-gated consultation replay, transcript paste, optional Whisper transcription, grounded Qwen extraction and clinician selection.
+- Added versioned, idempotent pickup, patient-confirmed recovery, pharmacy status and replenishment using transactional SQLite snapshots.

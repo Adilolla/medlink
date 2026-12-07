@@ -6,7 +6,7 @@ Each mutating method corresponds to a native Action described in foundry/actions
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 try:  # Package import for the FastAPI application.
@@ -33,6 +33,7 @@ class WorkflowEvent:
     entity_id: str
     actor_id: str
     reason: str
+    at: str | None = field(default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
 
 
 @dataclass

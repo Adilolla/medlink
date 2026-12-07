@@ -84,10 +84,12 @@ def validate_order(order: TreatmentOrder, catalog: dict[str, Product]) -> None:
     if not order.items or order.status not in (Status.DRAFT, Status.APPROVED):
         raise ValueError("order must contain items and be a draft or approved")
     seen: set[str] = set()
+    products: set[str] = set()
     for item in order.items:
-        if item.item_id in seen or item.product_id not in catalog or item.quantity <= 0 or item.quantity > 10:
+        if item.item_id in seen or item.product_id in products or item.product_id not in catalog or item.quantity <= 0 or item.quantity > 10:
             raise ValueError("invalid or duplicate order item")
         seen.add(item.item_id)
+        products.add(item.product_id)
 
 def approve_order(order: TreatmentOrder, clinician_id: str, catalog: dict[str, Product]) -> None:
     validate_order(order, catalog)
@@ -100,7 +102,10 @@ def rank_matches(order: TreatmentOrder, patient: Patient, pharmacies: Iterable[P
                  freshness_hours: int = 24) -> list[MatchOption]:
     if order.status not in (Status.APPROVED, Status.NEEDS_REBOOK):
         raise ValueError("only approved or recovery orders can be matched")
-    lots_by_key = {(l.pharmacy_id, l.product_id): l for l in lots}
+    lots_by_key: dict[tuple[str, str], list[InventoryLot]] = {}
+    for lot in lots:
+        if lot.status == Status.AVAILABLE and lot.expires_at > now + timedelta(hours=1) and lot.updated_at >= now - timedelta(hours=freshness_hours):
+            lots_by_key.setdefault((lot.pharmacy_id, lot.product_id), []).append(lot)
     slots_by_pharmacy: dict[str, list[AppointmentSlot]] = {}
     for slot in slots:
         slots_by_pharmacy.setdefault(slot.pharmacy_id, []).append(slot)
@@ -113,11 +118,12 @@ def rank_matches(order: TreatmentOrder, patient: Patient, pharmacies: Iterable[P
             continue
         selected: dict[str, str] = {}; feasible = True
         for item in order.items:
-            lot = lots_by_key.get((pharmacy.pharmacy_id, item.product_id))
-            if not lot or lot.status != Status.AVAILABLE or lot.expires_at <= now + timedelta(hours=1):
-                feasible = False; break
-            if lot.updated_at < now - timedelta(hours=freshness_hours) or lot.on_hand - lot.reserved < item.quantity:
-                feasible = False; break
+            eligible = (l for l in lots_by_key.get((pharmacy.pharmacy_id, item.product_id), [])
+                        if l.on_hand - l.reserved >= item.quantity)
+            lot = min(eligible, key=lambda l: (l.expires_at, l.lot_id), default=None)
+            if lot is None:
+                feasible = False
+                break
             selected[item.item_id] = lot.lot_id
         if not feasible:
             continue

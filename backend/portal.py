@@ -1,0 +1,233 @@
+"""Role-scoped, versioned workspace API. Inference runs outside the SQLite transaction."""
+import os
+import subprocess
+from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Header, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
+
+from .audio import transcribe
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from packages.domain.domain import OrderItem, TreatmentOrder
+from .consultation import REPLAY, segments, mention_review
+from .db import DEFAULT_DB
+from .fulfillment import Fulfillment
+from .workspaces import WorkspaceStore, timestamp
+
+store = WorkspaceStore(Path(os.getenv("MEDLINK_DB", DEFAULT_DB)))
+router = APIRouter(prefix="/api/workspaces")
+Auth = Annotated[str, Header(alias="Authorization")]
+ProductId = Literal["VAC-FLU-DEMO", "MED-001"]
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
+
+
+class Change(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: int = Field(ge=1)
+
+
+class Start(Change):
+    consent: Literal[True]
+
+
+class Finalize(Change):
+    mode: Literal["replay", "paste", "audio"]
+    transcript: str = Field(default="", max_length=10000)
+
+
+class Item(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    product_id: ProductId
+    quantity: int = Field(ge=1, le=10, strict=True)
+    explicit_instructions: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    strength: ShortText = ""
+    form: ShortText = ""
+
+
+class Approval(Change):
+    items: list[Item] = Field(min_length=1, max_length=2)
+
+    @model_validator(mode="after")
+    def validate_products(self):
+        if len({i.product_id for i in self.items}) != len(self.items):
+            raise ValueError("Each treatment can be approved once per order.")
+        return self
+
+
+class Location(Change):
+    location: Literal["North district", "Central district", "Outside service area"]
+
+
+class Booking(Change):
+    request_key: str = Field(pattern=r"^[A-Za-z0-9_-]{3,80}$")
+    pharmacy: str = Field(max_length=30)
+    slot: str | None
+    confirmed: Literal[True]
+
+
+class Stage(Change):
+    stage: Literal["Pharmacy confirmed", "Ready for pickup"]
+
+
+class Lot(Change):
+    lot: str = Field(max_length=40)
+
+
+def token(auth):
+    if not auth.startswith("Bearer "):
+        raise HTTPException(403, "A role link is required.")
+    return auth[7:]
+
+
+def check_version(ws, version):
+    if ws.data["version"] != version:
+        raise HTTPException(409, "Workspace changed. Review the latest information and retry.")
+
+
+def mutate(wid, auth, role, request, action, *, operation=None):
+    with store.open(wid, token(auth), (role,), write=True) as (ws, _):
+        if operation:
+            receipt = ws.data["receipts"].get(request.request_key)
+            fingerprint = [operation, request.pharmacy, request.slot]
+            if receipt:
+                if receipt != fingerprint:
+                    raise HTTPException(409, "This request key already belongs to a different selection.")
+                return ws.view(role)
+        check_version(ws, request.version)
+        try:
+            action(ws)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
+        if operation:
+            ws.data["receipts"][request.request_key] = fingerprint
+        ws.data["version"] += 1
+        return ws.view(role)
+
+
+@router.post("", status_code=201)
+def create():
+    return store.create()
+
+
+@router.get("/{wid}")
+def read(wid: str, authorization: Auth):
+    with store.open(wid, token(authorization)) as (ws, role):
+        return ws.view(role)
+
+
+@router.post("/{wid}/consultation/start")
+def start(wid: str, authorization: Auth, request: Start):
+    def begin(ws):
+        consultation = ws.data["consultation"]
+        if consultation["phase"] != "scheduled":
+            raise ValueError("The consultation has already started.")
+        consultation.update(consent=True, phase="in session", started_at=timestamp())
+    return mutate(wid, authorization, "clinician", request, begin)
+
+
+@router.post("/{wid}/consultation/finalize")
+def finalize(wid: str, authorization: Auth, request: Finalize):
+    with store.open(wid, token(authorization), ("clinician",)) as (ws, _):
+        check_version(ws, request.version)
+        session = ws.data["consultation"]
+        if session["phase"] not in ("in session", "review") or not session["consent"]:
+            raise HTTPException(409, "Start the session with recording consent before extraction.")
+        rows = REPLAY if request.mode == "replay" else segments(request.transcript)
+        source = "\n".join(f"{row['speaker']}: {row['text']}" for row in rows)
+        if len(source.strip()) < 20 or not rows:
+            raise HTTPException(422, "Enter a synthetic transcript with speaker labels.")
+        extractor = ws.service
+    output, provider = extractor.extract(source)
+
+    def finish(ws):
+        ws.data["consultation"].update(phase="review", mode=request.mode, segments=rows,
+                                       draft=output["items"], mentions=mention_review(source), provider=provider,
+                                       model=os.getenv("MEDLINK_OLLAMA_MODEL", "qwen2.5:3b") if provider == "ollama" else None,
+                                       ended_at=timestamp())
+    return mutate(wid, authorization, "clinician", request, finish)
+
+
+@router.post("/{wid}/orders/{oid}/approve")
+def approve(wid: str, oid: str, authorization: Auth, request: Approval):
+    def commit(ws):
+        consult = ws.data["consultation"]
+        if oid != "O-001" or consult["phase"] != "review" or ws.service.order:
+            raise ValueError("Review the finalized consultation before approving this order.")
+        evidence = {item["productId"]: item["evidenceQuote"] for item in consult["draft"]}
+        items = [OrderItem(f"{oid}-I-{index}", item.product_id, item.quantity,
+                           ws.service.workflow.catalog[item.product_id].requires_appointment,
+                           evidence.get(item.product_id, ""), item.explicit_instructions)
+                 for index, item in enumerate(request.items, start=1)]
+        ws.service.workflow.orders[oid] = TreatmentOrder(oid, "P-001", "CL-001", items)
+        ws.service.workflow.approve_treatment(oid, "CL-001")
+        ws.data["fields"] = {i.product_id: {"strength": i.strength, "form": i.form} for i in request.items}
+        consult["phase"] = "approved"
+        ws.data["approval"] = {"at": timestamp(), "by": "Dr. Morgan Lee", "version": request.version + 1}
+        ws.notify("approved", "Dr. Morgan Lee approved your treatment.")
+    return mutate(wid, authorization, "clinician", request, commit)
+
+
+@router.post("/{wid}/location")
+def location(wid: str, authorization: Auth, request: Location):
+    def choose(ws):
+        if not ws.service.order or ws.service.order.status not in ("APPROVED", "NEEDS_REBOOK"):
+            raise ValueError("Location selection opens when an approved order needs a pickup.")
+        ws.set_location(request.location)
+        if ws.service.order.status == "NEEDS_REBOOK" and not ws.service.workflow.pharmacy_options(ws.service.order.order_id):
+            ws.notify("escalated", "No eligible alternative at this location. Clinician and pharmacist review requested.")
+    return mutate(wid, authorization, "patient", request, choose)
+
+
+def book(wid, oid, auth, request, recovery):
+    def execute(ws):
+        if not ws.service.order or ws.service.order.order_id != oid:
+            raise ValueError("Order not found.")
+        Fulfillment(ws).reserve(request.pharmacy, request.slot, request.request_key, recovery)
+    return mutate(wid, auth, "patient", request, execute, operation=f"{oid}/{'recover' if recovery else 'reserve'}")
+
+
+@router.post("/{wid}/orders/{oid}/reserve")
+def reserve(wid: str, oid: str, authorization: Auth, request: Booking):
+    return book(wid, oid, authorization, request, False)
+
+
+@router.post("/{wid}/orders/{oid}/recover")
+def recover(wid: str, oid: str, authorization: Auth, request: Booking):
+    return book(wid, oid, authorization, request, True)
+
+
+@router.post("/{wid}/booking/stage")
+def advance(wid: str, authorization: Auth, request: Stage):
+    return mutate(wid, authorization, "pharmacy", request, lambda ws: Fulfillment(ws).advance(request.stage))
+
+
+@router.post("/{wid}/incidents")
+def incident(wid: str, authorization: Auth, request: Lot):
+    return mutate(wid, authorization, "pharmacy", request, lambda ws: Fulfillment(ws).quarantine(request.lot))
+
+
+@router.post("/{wid}/replenishments/approve")
+def replenish(wid: str, authorization: Auth, request: Lot):
+    return mutate(wid, authorization, "operations", request, lambda ws: Fulfillment(ws).replenish(request.lot))
+
+
+@router.post("/{wid}/consultation/audio")
+async def audio(wid: str, authorization: Auth, request: Request):
+    with store.open(wid, token(authorization), ("clinician",)) as (ws, _):
+        session = ws.data["consultation"]
+        if not session["consent"] or session["phase"] != "in session":
+            raise HTTPException(409, "Start the session with consent before uploading audio.")
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > 4_000_000:
+            raise HTTPException(413, "Use a synthetic WAV of at most two minutes.")
+        data.extend(chunk)
+    try:
+        text = await run_in_threadpool(transcribe, bytes(data))
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    except (RuntimeError, subprocess.TimeoutExpired) as error:
+        raise HTTPException(503, "Local Whisper unavailable or timed out. Retry or paste the transcript.") from error
+    return {"provider": "whisper.cpp", "transcript": text}
