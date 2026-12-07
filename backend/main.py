@@ -26,12 +26,12 @@ def extract(request: ExtractionRequest):
 
 @app.post("/api/orders/{order_id}/approve")
 def approve(order_id: str, request: ApproveRequest):
-    try: return service.approve(request.clinician_id, request.corrections)
+    try: return service.approve(order_id, request.clinician_id, request.corrections)
     except (ValueError, KeyError) as error: raise HTTPException(422, str(error)) from error
 
 @app.post("/api/orders/{order_id}/reserve")
 def reserve(order_id: str, request: ReserveRequest):
-    try: return service.reserve(request.option, request.request_key)
+    try: return service.reserve(order_id, request.option, request.request_key)
     except (ValueError, KeyError) as error: raise HTTPException(409, str(error)) from error
 
 @app.post("/api/disruptions/refrigeration")
@@ -41,7 +41,7 @@ def disruption(lot_id: str = "L-N-FLU"):
 
 @app.post("/api/orders/{order_id}/recover")
 def recover(order_id: str, request: RecoveryRequest):
-    try: return service.recover(request.option, request.request_key, request.patient_confirmed)
+    try: return service.recover(order_id, request.option, request.request_key, request.patient_confirmed)
     except (ValueError, KeyError) as error: raise HTTPException(409, str(error)) from error
 
 @app.post("/api/replenishment/approve")

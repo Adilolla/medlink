@@ -18,3 +18,8 @@
 - Added schema validation and deterministic transcript evidence grounding for model output.
 - Recorded the display-permission screenshot limitation without adding fabricated assets.
 
+## Unreleased
+
+- Hardened order mutation endpoints against wrong order IDs and tampered pharmacy option payloads.
+- Added regression coverage for pre-extraction approval and server-side option resolution.
+

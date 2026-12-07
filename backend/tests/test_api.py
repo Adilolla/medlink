@@ -40,5 +40,24 @@ class ApiWorkflowTest(unittest.TestCase):
         self.assertEqual(restarted.order.status.value, "DRAFT")
         self.assertEqual(restarted.order.items[0].product_id, "VAC-FLU-DEMO")
 
+    def test_mutations_reject_wrong_order_id_and_tampered_option(self):
+        transcript = "Clinician: I am ordering the influenza vaccine for you."
+        self.client.post("/api/extract", json={"transcript": transcript})
+        wrong = self.client.post("/api/orders/not-the-order/approve", json={"clinician_id":"CL-001","corrections":[]})
+        self.assertEqual(wrong.status_code, 422)
+
+        approved = self.client.post("/api/orders/O-001/approve", json={"clinician_id":"CL-001","corrections":[]}).json()
+        north = next(option for option in approved["options"] if option["pharmacy_id"] == "NORTH")
+        north["lot_ids"] = {"O-001-I-1": "L-C-FLU"}
+        tampered = self.client.post("/api/orders/O-001/reserve", json={"option":north,"request_key":"tampered"})
+        self.assertEqual(tampered.status_code, 200)
+        reservation = tampered.json()["reservations"][0]
+        self.assertEqual(reservation["pharmacy_id"], "NORTH")
+        self.assertEqual(reservation["lot_ids"]["O-001-I-1"], "L-N-FLU")
+
+    def test_approve_before_extract_is_a_client_error(self):
+        response = self.client.post("/api/orders/O-001/approve", json={"clinician_id":"CL-001","corrections":[]})
+        self.assertEqual(response.status_code, 422)
+
 
 if __name__ == "__main__": unittest.main()

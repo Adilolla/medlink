@@ -62,7 +62,7 @@ SQLite is the single operational source for the local app. The domain layer owns
 
 ## Measured results
 
-Latest local verification: 10 backend tests passed, the frontend production build passed, direct Ollama JSON inference passed, and the live MedLink extraction endpoint returned `ai_provider: ollama` with grounded evidence using `qwen2.5:3b`. The synthetic benchmark processed 20 orders: exact-match success `20/20`, nearest-only baseline `10/20`, mean selected distance `2.224 km`. These are simulation results, not healthcare outcomes.
+Latest local verification: 12 backend tests passed, the frontend production build passed, direct Ollama JSON inference passed, and the live MedLink extraction endpoint returned `ai_provider: ollama` with grounded evidence using `qwen2.5:3b`. The synthetic benchmark processed 20 orders: exact-match success `20/20`, nearest-only baseline `10/20`, mean selected distance `2.224 km`. These are simulation results, not healthcare outcomes.
 
 ## Evidence and screenshots
 

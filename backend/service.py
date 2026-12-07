@@ -214,8 +214,27 @@ class MedLinkService:
         self.workflow.submit_extraction("O-001", "P-001", "CL-001", transcript, output)
         snapshot = self.persist(); snapshot["ai_provider"] = provider; return snapshot
 
-    def approve(self, clinician_id: str, corrections: list[dict[str, Any]]) -> dict[str, Any]:
-        order = self.order
+    def _require_order(self, order_id: str):
+        order = self.workflow.orders.get(order_id)
+        if order is None:
+            raise ValueError("order not found")
+        return order
+
+    def _canonical_option(self, order_id: str, supplied: dict[str, Any]):
+        """Resolve a client selection against current server-ranked options.
+
+        The browser may select an option, but it cannot choose inventory lots,
+        distance, or appointment capacity by editing the request payload.
+        """
+        options = self.workflow.pharmacy_options(order_id)
+        pharmacy_id = supplied.get("pharmacy_id")
+        for option in options:
+            if option.pharmacy_id == pharmacy_id:
+                return option
+        raise ValueError("selected pharmacy option is no longer eligible")
+
+    def approve(self, order_id: str, clinician_id: str, corrections: list[dict[str, Any]]) -> dict[str, Any]:
+        order = self._require_order(order_id)
         if corrections:
             current = {item.item_id: item for item in order.items}
             for correction in corrections:
@@ -229,21 +248,21 @@ class MedLinkService:
         self.workflow.approve_treatment(order.order_id, clinician_id)
         return self.persist()
 
-    def reserve(self, option: dict[str, Any], request_key: str) -> dict[str, Any]:
-        from packages.domain.domain import MatchOption
-        parsed = MatchOption(option["pharmacy_id"], float(option["distance_km"]), datetime.fromisoformat(option["fulfillment_at"].replace("Z", "+00:00")), option["lot_ids"], option.get("slot_id"), tuple(option.get("reasons", [])))
-        self.workflow.reserve_treatment(self.order.order_id, parsed, request_key)
+    def reserve(self, order_id: str, option: dict[str, Any], request_key: str) -> dict[str, Any]:
+        self._require_order(order_id)
+        parsed = self._canonical_option(order_id, option)
+        self.workflow.reserve_treatment(order_id, parsed, request_key)
         return self.persist()
 
     def disrupt(self, lot_id: str) -> dict[str, Any]:
         self.workflow.simulate_refrigerator_failure(lot_id)
         return self.persist()
 
-    def recover(self, option: dict[str, Any], request_key: str, patient_confirmed: bool) -> dict[str, Any]:
+    def recover(self, order_id: str, option: dict[str, Any], request_key: str, patient_confirmed: bool) -> dict[str, Any]:
         if not patient_confirmed: raise ValueError("patient confirmation is required")
-        from packages.domain.domain import MatchOption
-        parsed = MatchOption(option["pharmacy_id"], float(option["distance_km"]), datetime.fromisoformat(option["fulfillment_at"].replace("Z", "+00:00")), option["lot_ids"], option.get("slot_id"), tuple(option.get("reasons", [])))
-        self.workflow.approve_recovery(self.order.order_id, parsed, request_key)
+        self._require_order(order_id)
+        parsed = self._canonical_option(order_id, option)
+        self.workflow.approve_recovery(order_id, parsed, request_key)
         return self.persist()
 
     def approve_replenishment(self, quantity: int, supplier_id: str) -> dict[str, Any]:

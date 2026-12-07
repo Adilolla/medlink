@@ -7,7 +7,8 @@
 - Ollama-backed structured extraction with a deterministic transcript-grounding guard and explicitly labelled fallback.
 - Physician correction and approval path before inventory actions.
 - Exact-match ranking, inventory/appointment reservation, refrigeration failure, patient-confirmed recovery, and replenishment approval.
-- 10 automated backend tests, frontend production build, CI workflow, and synthetic benchmark.
+- 12 automated backend tests, frontend production build, CI workflow, and synthetic benchmark.
+- Server mutation boundaries now validate the URL order identity and resolve pharmacy selections against current server-ranked options; invalid pre-extraction approval returns a client error instead of a 500.
 
 ## Environment notes
 
@@ -18,7 +19,9 @@
 
 ## Latest evidence
 
-`PYTHONPATH=. pytest -q` → 10 passed.
+`PYTHONPATH=. pytest -q` → 12 passed.
+
+Current verification after boundary hardening: domain unittest suite and API regression suite pass; frontend build remains green.
 
 `npm run build --prefix frontend` → Vite production build passed.
 
