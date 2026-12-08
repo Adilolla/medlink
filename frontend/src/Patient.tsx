@@ -26,7 +26,7 @@ import { Alert, Card, DrugIcon, Empty, Tag, Timeline, time } from "./ui";
 
 export type ViewProps = { state: State; act: Action; busy: boolean };
 export function Patient({ state, bundle, act, busy }: ViewProps & { bundle: Bundle }) {
-  const media = useCallMedia(bundle, "patient", state.visit_phase === "review" || state.visit_phase === "approved" || !!state.order);
+  const media = useCallMedia(bundle, "patient", !!state.camera_ended || state.visit_phase === "review" || state.visit_phase === "approved" || !!state.order);
   const [selection, setSelection] = useState<{
     id: string;
     version: number;
@@ -44,7 +44,7 @@ export function Patient({ state, bundle, act, busy }: ViewProps & { bundle: Bund
   );
   return (
     <div className="patient-wrap">
-      {!state.order && state.visit_phase !== "review" && <section className="patient-call" aria-label="Telehealth camera call">
+      {!state.order && !state.camera_ended && state.visit_phase !== "review" && <section className="patient-call" aria-label="Telehealth camera call">
         <div className="patient-call-top"><b>Telehealth visit</b><span>{media.local ? media.status : "Camera off · optional"}</span></div>
         <div className="patient-call-stage">
           {media.remote ? <StreamVideo stream={media.remote} label="Live doctor camera" className="patient-call-video"/> : media.local ? <div className="call-camera-wait"><Video size={32}/><b>Waiting for your doctor</b></div> : <img className="patient-call-video" src="/doctor-demo.png" alt="Illustrative doctor portrait, not live video"/>}
@@ -74,7 +74,7 @@ export function Patient({ state, bundle, act, busy }: ViewProps & { bundle: Bund
       >
         {!state.order ? (
           <div role="status" aria-live="polite">
-            <Empty icon={Clock3} title={state.visit_phase === "review" ? "Your doctor is reviewing treatment" : state.visit_phase === "in session" ? "Consultation in progress" : "Waiting for your clinician"}>
+            <Empty icon={Clock3} title={(state.visit_phase === "review" || state.camera_ended) ? "Your doctor is reviewing treatment" : state.visit_phase === "in session" ? "Consultation in progress" : "Waiting for your clinician"}>
               No action needed yet. Keep this page open; your approved treatment will appear automatically.
             </Empty>
           </div>

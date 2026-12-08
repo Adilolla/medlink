@@ -49,7 +49,7 @@ export function Clinician({ state, bundle, act, busy, audio }: Props) {
     replay = state.replay!;
   const [consent, setConsent] = useState(false);
   const [mode, setMode] = useState<"replay" | "paste" | "audio">(
-    (visit.mode as "replay" | "paste" | "audio") ?? "replay",
+    (visit.mode as "replay" | "paste" | "audio") ?? (visit.camera_ended ? "paste" : "replay"),
   );
   const [input, setInput] = useState(
     visit.segments.map((r) => r.speaker + ": " + r.text).join("\n"),
@@ -61,7 +61,7 @@ export function Clinician({ state, bundle, act, busy, audio }: Props) {
     [duration, setDuration] = useState(0);
   const player = useRef<HTMLAudioElement>(null);
   const [assistantOpen, setAssistantOpen] = useState(true);
-  const [callSettings, setCallSettings] = useState(false);
+  const [callSettings, setCallSettings] = useState(!!visit.camera_ended && visit.phase === "in session");
   const [ending, setEnding] = useState(false);
   const [assistantTab, setAssistantTab] = useState<"transcript" | "treatment">(visit.phase === "review" || visit.phase === "approved" ? "treatment" : "transcript");
   const [highlight, setHighlight] = useState<number | null>(null);
@@ -69,9 +69,9 @@ export function Clinician({ state, bundle, act, busy, audio }: Props) {
     live = visit.phase === "in session",
     review = visit.phase === "review",
     approved = visit.phase === "approved";
-  const media = useCallMedia(bundle, "clinician", ending || review || approved);
-  const [webcamMode, setWebcamMode] = useState(false);
-  const [cameraEnded, setCameraEnded] = useState(false);
+  const media = useCallMedia(bundle, "clinician", ending || review || approved || !!visit.camera_ended);
+  const [webcamMode, setWebcamMode] = useState(!!visit.camera_ended);
+  const cameraEnded = !!visit.camera_ended;
   async function joinCamera() {
     if (await media.start()) { setWebcamMode(true); setMode("paste"); player.current?.pause(); }
   }
@@ -98,7 +98,7 @@ export function Clinician({ state, bundle, act, busy, audio }: Props) {
     player.current?.pause();
     media.stop();
     if (webcamMode && live) {
-      setCameraEnded(true);
+      if (!cameraEnded && !(await act("call/end"))) return;
       if (input.trim().length < 20) { setCallSettings(true); setError("Camera call ended. Add a fictional speaker-labelled transcript to prepare treatment review."); return; }
     }
     setAssistantOpen(true);

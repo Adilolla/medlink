@@ -1,29 +1,67 @@
-import { test, expect, chromium } from "@playwright/test";
+import { test, expect, chromium, type Page } from "@playwright/test";
 
-test("role-specific webcam streams with synthetic browser media", async ({ baseURL }) => {
-  const browser = await chromium.launch({ args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"] });
+const hardware = process.env.MEDLINK_REAL_MEDIA === "1";
+
+async function mediaState(page: Page, label: string) {
+  return page.getByLabel(label, { exact: true }).evaluate((el) => {
+    const video = el as HTMLVideoElement;
+    const stream = video.srcObject as MediaStream | null;
+    return {
+      frames: video.getVideoPlaybackQuality().totalVideoFrames,
+      muted: video.muted,
+      video: stream?.getVideoTracks()[0]?.readyState,
+      audio: stream?.getAudioTracks()[0]?.enabled,
+    };
+  });
+}
+
+test("Doctor and Patient exchange video, mute, and release media on end call", async ({ baseURL }) => {
+  const browser = await chromium.launch(hardware
+    ? { channel: "chrome", headless: false }
+    : { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
   try {
-    const dc = await browser.newContext({ permissions:["camera","microphone"] });
-    const pc = await browser.newContext({ permissions:["camera","microphone"] });
+    const dc = await browser.newContext({ permissions: ["camera", "microphone"] });
+    const pc = await browser.newContext({ permissions: ["camera", "microphone"] });
     const doctor = await dc.newPage(), patient = await pc.newPage();
     await doctor.goto(baseURL + "/demo");
-    await doctor.getByRole("button", {name:"Start demo", exact:true}).click();
-    const doctorLink = doctor.getByRole("link",{name:"Open Doctor"});
-    const patientLink = doctor.getByRole("link",{name:"Open Patient"});
-    await expect(doctorLink).toBeVisible();
-    const doctorUrl = await doctorLink.getAttribute("href"), patientUrl = await patientLink.getAttribute("href");
-    await doctor.goto(doctorUrl!); await patient.goto(patientUrl!);
-    await doctor.getByRole("button",{name:"Join with camera and microphone"}).click();
-    await expect(doctor.getByLabel("Your camera",{exact:true})).toBeVisible({timeout:15000});
-    await patient.getByRole("button",{name:"Join with camera"}).click();
-    await expect(patient.getByLabel("Your camera",{exact:true})).toBeVisible();
-    await expect(doctor.getByLabel("Live patient camera")).toBeVisible({timeout:30000});
-    await expect(patient.getByLabel("Live doctor camera")).toBeVisible({timeout:30000});
-    for (const [page, label] of [[doctor, "Live patient camera"], [patient, "Live doctor camera"]] as const) {
-      const video = page.getByLabel(label);
-      await expect.poll(() => video.evaluate(el => (el as HTMLVideoElement).videoWidth), {timeout:15000}).toBeGreaterThan(0);
+    await doctor.getByRole("button", { name: "Start demo", exact: true }).click();
+    const doctorUrl = await doctor.getByRole("link", { name: "Open Doctor" }).getAttribute("href");
+    const patientUrl = await doctor.getByRole("link", { name: "Open Patient" }).getAttribute("href");
+    await doctor.goto(doctorUrl!);
+    await doctor.getByRole("button", { name: "Join with camera and microphone" }).click();
+    await expect(doctor.getByLabel("Your camera", { exact: true })).toBeVisible({ timeout: 20000 });
+    await doctor.getByLabel("Confirm demo patient consent").check();
+    await doctor.getByRole("button", { name: "Start consultation" }).click();
+    await patient.goto(patientUrl!);
+    await patient.getByRole("button", { name: "Join with camera", exact: true }).click();
+
+    for (const [page, remote] of [[doctor, "Live patient camera"], [patient, "Live doctor camera"]] as const) {
+      for (const label of ["Your camera", remote]) {
+        await expect(page.getByLabel(label, { exact: true })).toBeVisible({ timeout: 20000 });
+        await expect.poll(async () => (await mediaState(page, label)).frames, { timeout: 15000 }).toBeGreaterThan(2);
+        expect((await mediaState(page, label)).video).toBe("live");
+      }
+      expect(await mediaState(page, "Your camera")).toMatchObject({ muted: true, audio: false });
+      await page.getByRole("button", { name: "Unmute microphone", exact: true }).click();
+      expect((await mediaState(page, "Your camera")).audio).toBe(true);
+      await page.getByRole("button", { name: "Mute microphone", exact: true }).click();
+      expect((await mediaState(page, "Your camera")).audio).toBe(false);
     }
-    await doctor.getByRole("button",{name:"Turn camera off"}).click();
-    await expect(patient.getByLabel("Live doctor camera")).toHaveCount(0,{timeout:30000});
-  } finally { await browser.close(); }
+    const tracks = await Promise.all([doctor, patient].map(page =>
+      page.getByLabel("Your camera", { exact: true }).evaluateHandle(el =>
+        ((el as HTMLVideoElement).srcObject as MediaStream).getTracks())));
+    await doctor.getByRole("button", { name: "End consultation", exact: true }).click();
+    await expect(patient.getByText("Your doctor is reviewing treatment")).toBeVisible();
+    await expect(patient.getByRole("button", { name: "Join with camera", exact: true })).toHaveCount(0);
+    for (const trackList of tracks) {
+      await expect.poll(() => trackList.evaluate(list => list.every(t => t.readyState === "ended"))).toBe(true);
+    }
+    await doctor.reload();
+    await expect(doctor.getByRole("button", { name: "Review treatment", exact: true })).toBeDisabled();
+    await doctor.getByLabel("Speaker-labelled transcript").fill("Clinician: I order one package of Demo Medication A.");
+    await doctor.getByRole("button", { name: "Review treatment", exact: true }).click();
+    await expect(doctor.getByRole("button", { name: "Approve treatment order" })).toBeVisible();
+  } finally {
+    await browser.close();
+  }
 });

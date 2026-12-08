@@ -72,4 +72,8 @@ Merged corrected standalone source and subsequent UI/webcam patches in order. 30
 
 ## Local verification · December 7, 2026
 
-The macOS launcher installed dependencies and served the production app on port 5180. The production build, 30 pytest cases, 8 standalone domain tests and all three Chromium tests passed. Separate role contexts verified approval, pickup, disruption, reconfirmation and replenishment, plus decoded WebRTC video with synthetic media. Local Qwen returned two grounded replay items. Physical camera hardware remains unverified. The refreshed review, options and recovery screenshots come from this browser run.
+The macOS launcher installed dependencies and served the production app on port 5180. The production build, 30 pytest cases, 8 standalone domain tests and all three Chromium tests passed. Separate role contexts verified approval, pickup, disruption, reconfirmation and replenishment, plus decoded WebRTC video with synthetic media. Local Qwen returned two grounded replay items. That run used synthetic camera input. The refreshed review, options and recovery screenshots come from this browser run.
+
+### Real-device call check
+
+Chrome verified both role views with the MacBook camera and microphone. The Doctor can end the call before providing a transcript. Both roles release their media, and the Patient cannot rejoin the ended call.

@@ -20,6 +20,7 @@ export type Item = {
   requires_appointment?: boolean;
 };
 export type Visit = {
+  camera_ended?: boolean;
   phase: "scheduled" | "in session" | "review" | "approved";
   consent: boolean;
   segments: Segment[];
@@ -67,6 +68,7 @@ export type State = {
   agent_trace?: { step: string; message: string; at: string; detail?: string }[];
   timeline: { kind: string; message: string; at: string }[];
   consultation?: Visit;
+  camera_ended?: boolean;
   visit_phase?: Visit["phase"];
   replay?: Segment[];
   provisional?: { after: number; product: string }[];

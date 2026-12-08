@@ -329,9 +329,21 @@ async def audio(wid: str, authorization: Auth, request: Request):
 CallClient = Annotated[str, Query(pattern=r"^[a-f0-9-]{36}$")]
 
 
+@router.post("/{wid}/call/end")
+def call_end(wid: str, authorization: Auth, request: Change):
+    def end(ws):
+        consultation = ws.data["consultation"]
+        if consultation["phase"] != "in session":
+            raise ValueError("Only an in-session call can be ended.")
+        consultation["camera_ended"] = True
+
+    return mutate(wid, authorization, "clinician", request, end)
+
+
 def call_role(wid, authorization):
     with store.open(wid, token(authorization), ("clinician", "patient")) as (ws, role):
-        if ws.data["consultation"]["phase"] not in ("scheduled", "in session"):
+        consultation = ws.data["consultation"]
+        if consultation.get("camera_ended") or consultation["phase"] not in ("scheduled", "in session"):
             raise HTTPException(409, "This consultation has ended.")
         return role
 

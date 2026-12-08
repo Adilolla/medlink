@@ -378,3 +378,24 @@ def test_camera_signaling_is_role_scoped_and_ephemeral(demo):
     assert poll("patient", patient).json()["peer"] is None
     demo.draft()
     assert poll("patient", patient).status_code == 409
+
+
+def test_doctor_ends_camera_before_transcript(demo):
+    from uuid import uuid4
+
+    assert demo.post("clinician", "consultation/start", consent=True).is_success
+    assert demo.post("patient", "call/end").status_code == 403
+    ended = demo.post("clinician", "call/end")
+    assert ended.is_success
+    assert ended.json()["consultation"]["camera_ended"] is True
+    patient = demo.get("patient")
+    assert patient["camera_ended"] is True
+    assert patient["visit_phase"] == "in session" and "consultation" not in patient
+    assert TestClient(main.app).get(
+        demo.prefix + "/call/signals", params={"client": str(uuid4())},
+        headers=demo.headers("patient"),
+    ).status_code == 409
+    assert demo.post(
+        "clinician", "consultation/finalize", mode="paste",
+        transcript="Clinician: I order one package of Demo Medication A.",
+    ).is_success

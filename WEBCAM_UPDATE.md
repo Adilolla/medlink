@@ -14,4 +14,4 @@ The call uses direct WebRTC with role-authenticated FastAPI signaling and a boun
 
 The review card has a separate stronger background, border, shadow and sticky approval controls above the translucent assistant. No clinical approval boundary was changed.
 
-Local Chromium verification uses synthetic media in separate Doctor and Patient contexts. The test waits for the first camera before joining the second and checks decoded video frames in both directions. Physical webcam hardware has not been tested.
+The camera test runs with synthetic media by default. With `MEDLINK_REAL_MEDIA=1 npm test --prefix frontend -- camera.spec.ts`, it opens installed Chrome with physical media in two contexts. The real-device run on December 7, 2026 verified decoded self-view and remote video, mute/unmute on both microphone tracks, and release of all local tracks when the Doctor ends the call. The Patient view stays closed while the Doctor adds a fictional transcript for review. No media is recorded by the test.

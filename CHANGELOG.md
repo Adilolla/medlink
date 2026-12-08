@@ -89,3 +89,5 @@
 
 - Restored the latest call-first resume package in the existing checkout and verified the production launcher.
 - Stabilized the synthetic camera join test and verified decoded video in both role views.
+
+- Persisted Doctor hang-up immediately, including when treatment review still needs a transcript. Verified both roles with real camera and microphone tracks.
