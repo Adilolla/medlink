@@ -81,3 +81,7 @@ Chrome verified both role views with the MacBook camera and microphone. The Doct
 ### Consented live-call transcription
 
 The Doctor and Patient explicitly permit recording for the visit. The Doctor browser buffers up to two minutes in memory, then submits separate role audio channels at hang-up. Local Whisper creates timestamped turns and existing extraction creates a private draft. Clinician approval remains required. Transcript paste remains available if capture or inference fails.
+
+### Live draft accuracy check
+
+The empty-draft reproduction traced to Whisper transcribing an affirmative scripted order as a negated statement. Qwen left that transcript empty as expected. With the local English small Whisper model, a fresh physical camera and microphone run captured both role turns and Qwen drafted the one-dose fictional vaccine with linked evidence. The Patient portal stayed empty through review and updated after explicit Doctor approval. 35 Python tests and four production browser cases passed, including the separate synthetic speech case.

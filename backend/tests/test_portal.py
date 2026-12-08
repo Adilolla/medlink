@@ -451,3 +451,39 @@ def test_live_audio_uses_channel_roles_and_preserves_leading_silence():
     assert [(row["speaker"], row["at"]) for row in rows] == [
         ("Clinician", 0), ("Patient", .88),
     ]
+
+
+def test_spoken_order_can_ground_but_asr_negation_cannot():
+    model_output = {"items": [{"productId": "VAC-FLU-DEMO"}]}
+    spoken = "Clinician: Okay, I’m ordering one dose of the influenza vaccine."
+    draft = ground(model_output, spoken)
+    assert [(i["productId"], i["quantity"]) for i in draft["items"]] == [
+        ("VAC-FLU-DEMO", 1),
+    ]
+    assert draft["items"][0]["evidenceQuote"] in spoken
+
+    for transcript in (
+        "Clinician: Well, I can't do it in one dose of the influenza vaccine.",
+        "Clinician: I’m ordering one dose of the influenza vaccine if needed.",
+        "Clinician: I ordered one dose of the influenza vaccine.",
+        "Patient: Okay, I’m ordering one dose of the influenza vaccine.",
+    ):
+        assert ground(model_output, transcript)["items"] == []
+
+
+def test_live_whisper_prefers_cached_small_model(tmp_path, monkeypatch):
+    from backend.audio import whisper_model
+
+    monkeypatch.setattr("backend.audio.Path.home", lambda: tmp_path)
+    monkeypatch.delenv("MEDLINK_WHISPER_MODEL", raising=False)
+    monkeypatch.delenv("MEDLINK_WHISPER_LIVE_MODEL", raising=False)
+    cache = tmp_path / ".cache" / "medlink"
+    cache.mkdir(parents=True)
+    assert whisper_model(live=True) == cache / "ggml-base.en.bin"
+    (cache / "ggml-small.en.bin").touch()
+    assert whisper_model(live=True) == cache / "ggml-small.en.bin"
+    assert whisper_model(live=False) == cache / "ggml-base.en.bin"
+    monkeypatch.setenv("MEDLINK_WHISPER_MODEL", str(cache / "custom.bin"))
+    assert whisper_model(live=True) == cache / "custom.bin"
+    monkeypatch.setenv("MEDLINK_WHISPER_LIVE_MODEL", str(cache / "live.bin"))
+    assert whisper_model(live=True) == cache / "live.bin"

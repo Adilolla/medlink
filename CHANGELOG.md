@@ -93,3 +93,5 @@
 - Persisted Doctor hang-up immediately, including when treatment review still needs a transcript. Verified both roles with real camera and microphone tracks.
 
 - Added two-party consent for local live-call transcription. Doctor hang-up transcribes the call and opens treatment review for clinician approval.
+
+- Prefer the cached English small Whisper model for live calls. Accept explicit spoken order forms such as “I’m ordering” while keeping negated and historical statements out of treatment drafts.

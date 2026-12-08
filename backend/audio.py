@@ -16,11 +16,20 @@ def transcribe(wav: bytes) -> str:
     return _transcribe(wav, False)
 
 
+def whisper_model(live: bool) -> Path:
+    configured = (os.getenv("MEDLINK_WHISPER_LIVE_MODEL") if live else None) or os.getenv(
+        "MEDLINK_WHISPER_MODEL"
+    )
+    if configured:
+        return Path(configured).expanduser()
+    cache = Path.home() / ".cache" / "medlink"
+    small = cache / "ggml-small.en.bin"
+    return small if live and small.is_file() else cache / "ggml-base.en.bin"
+
+
 def _transcribe(wav: bytes, timestamps: bool):
     binary = shutil.which("whisper-cli")
-    model = Path(
-        os.getenv("MEDLINK_WHISPER_MODEL", "~/.cache/medlink/ggml-base.en.bin")
-    ).expanduser()
+    model = whisper_model(live=timestamps)
     if not binary or not model.is_file():
         raise RuntimeError(
             "Local Whisper is unavailable. Use transcript paste or the synthetic replay."
