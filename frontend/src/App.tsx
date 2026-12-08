@@ -1,32 +1,380 @@
-import { useEffect, useState } from "react";
-import { Activity, AlertTriangle, ArrowRight, Check, ChevronRight, ClipboardCheck, Clock3, Database, Factory, MapPin, PackageCheck, RefreshCw, RotateCcw, ShieldCheck, Stethoscope, Truck } from "lucide-react";
-import { api, Option, State } from "./api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  ChevronRight,
+  CircleHelp,
+  ClipboardPlus,
+  Cross,
+  FlaskConical,
+  HeartPulse,
+  Hospital,
+  Layers3,
+  Link,
+  LoaderCircle,
+  RotateCcw,
+  SlidersHorizontal,
+  Stethoscope,
+  Truck,
+} from "lucide-react";
+import {
+  Action,
+  Bundle,
+  Role,
+  State,
+  change,
+  createDemo,
+  loadBundle,
+  read,
+  roleLink,
+  upload,
+} from "./api";
+import { Clinician } from "./Clinician";
+import { Patient } from "./Patient";
+import { Operations, Pharmacy } from "./Operations";
+import { Footer } from "./ui";
 
-const transcript = "Clinician: I am ordering the influenza vaccine for you. I am also prescribing one package of Demo Medication A.";
-type View = "consultation" | "fulfillment" | "pharmacy" | "supply";
-const tabs: { id: View; label: string; hint: string; icon: typeof Activity }[] = [
-  { id: "consultation", label: "Consultation", hint: "Draft & approve", icon: Stethoscope },
-  { id: "fulfillment", label: "Fulfillment", hint: "Match & reserve", icon: MapPin },
-  { id: "pharmacy", label: "Pharmacy ops", hint: "Recover disruption", icon: Factory },
-  { id: "supply", label: "Supply chain", hint: "Replenish", icon: Truck },
-];
-function Pill({ children, tone = "slate" }: { children: React.ReactNode; tone?: "slate" | "blue" | "green" | "amber" | "red" }) { return <span className={`pill ${tone}`}>{children}</span>; }
-function Button({ children, onClick, disabled = false, variant = "primary" }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean; variant?: "primary" | "quiet" | "danger" }) { return <button className={`button ${variant}`} disabled={disabled} onClick={onClick}>{children}</button>; }
-function Panel({ title, eyebrow, children, action }: { title: string; eyebrow: string; children: React.ReactNode; action?: React.ReactNode }) { return <section className="panel"><div className="panel-head"><div><div className="eyebrow">{eyebrow}</div><h2>{title}</h2></div>{action}</div>{children}</section>; }
-function Metric({ label, value, detail, icon: Icon }: { label: string; value: string; detail: string; icon: typeof Activity }) { return <div className="metric"><div className="metric-icon"><Icon size={18} /></div><div><div className="eyebrow">{label}</div><strong>{value}</strong><small>{detail}</small></div></div>; }
-
+const pages = {
+  clinician: {
+    title: "Clinician workspace",
+    nav: "Clinician",
+    icon: Stethoscope,
+    area: "Clinical care",
+    user: "Dr. Morgan Lee",
+    initials: "ML",
+  },
+  patient: {
+    title: "Patient portal",
+    nav: "Patient",
+    icon: HeartPulse,
+    area: "Personal care",
+    user: "Alex Reed",
+    initials: "AR",
+  },
+  pharmacy: {
+    title: "Pharmacy operations",
+    nav: "Pharmacy",
+    icon: Hospital,
+    area: "Fulfillment",
+    user: "Pharmacy team",
+    initials: "PT",
+  },
+  operations: {
+    title: "Supply chain",
+    nav: "Supply chain",
+    icon: Truck,
+    area: "Network operations",
+    user: "Network team",
+    initials: "NT",
+  },
+};
+const presentationRoles: Role[] = ["clinician", "patient"];
+const path = location.pathname.split("/")[1];
+const isDemo = path === "demo";
+const role: Role = Object.hasOwnProperty.call(pages, path)
+  ? (path as Role)
+  : "clinician";
+const page = pages[role];
+const initial = loadBundle(role);
+let opening: Promise<Bundle> | undefined;
 export default function App() {
-  const [view, setView] = useState<View>("consultation"); const [state, setState] = useState<State | null>(null); const [busy, setBusy] = useState(false); const [message, setMessage] = useState("Loading operational state…");
-  const refresh = async (action: () => Promise<State>, next = "State synchronized") => { setBusy(true); try { setState(await action()); setMessage(next); } catch (error) { setMessage(error instanceof Error ? error.message : "Action failed"); } finally { setBusy(false); } };
-  useEffect(() => { refresh(api.state, "Operational state ready"); }, []);
-  const order = state?.order; const recovery = order?.status === "NEEDS_REBOOK";
-  return <div className="app-shell"><aside className="sidebar"><div className="brand"><div className="brand-mark"><Activity size={20} /></div><div><b>medlink</b><span>operations console</span></div></div><div className="env-banner"><span className="live-dot" /> SYNTHETIC ENVIRONMENT</div><nav>{tabs.map(tab => <button className={`nav-item ${view === tab.id ? "active" : ""}`} key={tab.id} onClick={() => setView(tab.id)}><tab.icon size={18} /><span>{tab.label}<small>{tab.hint}</small></span>{view === tab.id && <ChevronRight size={15} />}</button>)}</nav><div className="sidebar-bottom"><div className="connected"><Database size={16} /><span><b>Local operational store</b><small>SQLite · audit enabled</small></span></div><Button variant="quiet" onClick={() => refresh(api.reset, "Scenario reset")}><RotateCcw size={15} /> Reset scenario</Button></div></aside><main className="main"><header className="topbar"><div><div className="eyebrow">MEDLINK / COMMAND CENTER</div><h1>{tabs.find(tab => tab.id === view)?.label}</h1></div><div className="top-actions"><span className="sync"><span className="live-dot" /> {message}</span><Button variant="quiet" onClick={() => refresh(api.state)}><RefreshCw size={15} /></Button><div className="avatar">CL</div></div></header><section className="metrics"><Metric label="Order status" value={order?.status ?? "—"} detail="O-001 · Patient One" icon={ClipboardCheck} /><Metric label="Active holds" value={`${state?.reservations.filter(r => r.status === "CONFIRMED").length ?? 0}`} detail="Inventory + appointment" icon={PackageCheck} /><Metric label="Disruption" value={recovery ? "Recovery needed" : "No active event"} detail="L-N-FLU refrigerator" icon={AlertTriangle} /><Metric label="Audit events" value={`${state?.events.length ?? 0}`} detail="Append-only timeline" icon={ShieldCheck} /></section><div className="content">{view === "consultation" && <Consultation state={state} busy={busy} onExtract={() => refresh(() => api.extract(transcript), "AI draft created")} onApprove={corrections => refresh(() => api.approve(corrections), "Clinician approval recorded")} />}{view === "fulfillment" && <Fulfillment state={state} busy={busy} onReserve={option => refresh(() => api.reserve(option, "ui-initial"), "Reservation confirmed")} onRecover={option => refresh(() => api.recover(option), "Recovery reservation confirmed")} />}{view === "pharmacy" && <Pharmacy state={state} busy={busy} onDisrupt={() => refresh(api.disrupt, "Refrigeration failure simulated")} />}{view === "supply" && <Supply state={state} busy={busy} onReplenish={() => refresh(api.replenish, "Replenishment approved")} />}</div><footer><span><ShieldCheck size={14} /> No clinical decisions are automated</span><span>MedLink local demo · v0.2</span></footer></main></div>;
+  const [bundle, setBundle] = useState(initial);
+  const [state, setState] = useState<State | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [tools, setTools] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const gate = useRef(false);
+  const generation = useRef(0);
+  const launch = useCallback(async () => {
+    if (gate.current) return;
+    gate.current = true;
+    setBusy(true);
+    try {
+      setError("");
+      opening ??= createDemo();
+      const next = await opening;
+      sessionStorage.setItem("medlink", JSON.stringify(next));
+      generation.current += 1;
+      setState(null);
+      setBundle(next);
+      setTools(false);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      opening = undefined;
+      gate.current = false;
+      setBusy(false);
+    }
+  }, []);
+  useEffect(() => {
+    if (!initial && path !== "demo") void launch();
+  }, [launch]);
+  const update = useCallback(
+    (next: State) =>
+      setState((last) => (!last || next.version >= last.version ? next : last)),
+    [],
+  );
+  useEffect(() => {
+    if (isDemo || !bundle || !bundle.roles[role]) return;
+    const ac = new AbortController();
+    const activeGeneration = generation.current;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        if (!gate.current) {
+          const next = await read(bundle!, role, ac.signal);
+          if (!ac.signal.aborted && activeGeneration === generation.current) update(next);
+        }
+      } catch (e) {
+        if (!ac.signal.aborted && activeGeneration === generation.current) setError((e as Error).message);
+      }
+      if (!ac.signal.aborted) timer = setTimeout(poll, 1300);
+    }
+    void poll();
+    return () => {
+      ac.abort();
+      clearTimeout(timer);
+    };
+  }, [bundle, update]);
+  const act: Action = async (action, body = {}) => {
+    if (!state || !bundle || gate.current) return false;
+    gate.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      update(
+        await change(bundle, role, action, { ...body, version: state.version }),
+      );
+      return true;
+    } catch (e) {
+      setError((e as Error).message);
+      try {
+        update(await read(bundle, role));
+      } catch {
+        /* Poll retries automatically. */
+      }
+      return false;
+    } finally {
+      gate.current = false;
+      setBusy(false);
+    }
+  };
+  const host = bundle && Object.keys(bundle.roles).length === 4;
+  if (isDemo) return (
+    <div className="demo-home">
+      <header className="demo-top">
+        <a className="brand" href="/demo"><span className="brandmark"><Cross size={24} strokeWidth={3}/></span>MedLink</a>
+        <span className="demo-badge"><FlaskConical size={15}/> Demo workspace</span>
+      </header>
+      <main className="demo-content">
+        <section className="demo-hero">
+          <div>
+            <span className="demo-kicker">CONNECTED CARE</span>
+            <h1>From consultation<br/>to pickup.</h1>
+            <p>The doctor approves treatment. The patient chooses where to collect it. MedLink coordinates the rest.</p>
+            <button className="primary" onClick={launch} disabled={busy}>
+              {busy ? "Creating visit…" : host ? "Start fresh demo" : "Start demo"}<ArrowUpRight size={17}/>
+            </button>
+            {error && <p role="alert" className="demo-error">{error}</p>}
+          </div>
+          <div className="demo-flow" aria-label="How the visit works">
+            <div className="demo-step"><span className="demo-step-number">01</span><div><span>DOCTOR</span><h3>Approve treatment</h3><p>Consultation and AI-assisted review.</p></div></div>
+            <div className="demo-connector"/>
+            <div className="demo-step"><span className="demo-step-number">02</span><div><span>PATIENT</span><h3>Choose pickup</h3><p>Find a pharmacy and confirm a time.</p></div></div>
+          </div>
+        </section>
+        <section className="demo-roles" aria-label="Presentation views">
+          <div className="demo-section-head">
+            <h2>Two perspectives. One visit.</h2>
+            <small>{host && bundle ? "Connected · Visit " + bundle.id.slice(0, 6) + " · open both links below" : "Start a demo to connect both views"}</small>
+          </div>
+          <div className="demo-role-grid">
+            {presentationRoles.map((r) => {
+              const Icon = pages[r].icon;
+              const doctor = r === "clinician";
+              return <article className="demo-role" key={r}>
+                <span className="demo-role-icon"><Icon size={26}/></span>
+                <div className="demo-role-copy">
+                  <h3>{doctor ? "Doctor workspace" : "Patient portal"}</h3>
+                  <p>{doctor ? "Start a consultation, review the AI draft, and approve treatment." : "Receive approved treatment, choose a pharmacy, and confirm pickup."}</p>
+                </div>
+                {host && bundle ? <a href={roleLink(bundle,r)} target="_blank" rel="noreferrer">{doctor ? "Open Doctor" : "Open Patient"}<ArrowUpRight size={16}/></a> : <span className="disabled-link">Awaiting demo start</span>}
+              </article>;
+            })}
+          </div>
+        </section>
+        <p className="demo-foot">Synthetic patient data and simulated pharmacy bookings. No real prescribing or clinical services.</p>
+      </main>
+    </div>
+  );
+  return (
+    <div className={"shell role-" + role}>
+      <header className="mast">
+        <div className="mast-inner">
+          <a className="brand" href={host ? "/demo" : "/" + role}>
+            <span className="brandmark">
+              <Cross size={24} strokeWidth={3} />
+            </span>
+            MedLink
+          </a>
+          {host && (
+            <nav aria-label="Demo role switch">
+              {presentationRoles.map((r) => {
+                const Icon = pages[r].icon;
+                return (
+                  <a
+                    className={role === r ? "active" : ""}
+                    href={"/" + r}
+                    key={r}
+                    aria-current={role === r ? "page" : undefined}
+                  >
+                    <Icon size={16} />
+                    {r === "clinician" ? "Doctor" : pages[r].nav}
+                  </a>
+                );
+              })}
+            </nav>
+          )}
+          <div className="mast-end">
+            <span className="env">
+              <FlaskConical size={14} />
+              Demo {bundle ? "· Visit " + bundle.id.slice(0, 6) : "workspace"}
+            </span>
+            <span className="mini-avatar" title={page.user}>
+              {page.initials}
+            </span>
+          </div>
+        </div>
+      </header>
+      <main data-version={state?.version}>
+        <div className="crumb">
+          <span>
+            <Layers3 size={14} />
+            Workspace <ChevronRight size={13} /> {page.area}
+          </span>
+          {host && (
+            <button
+              className="text-btn"
+              aria-expanded={tools}
+              onClick={() => setTools(!tools)}
+            >
+              <SlidersHorizontal size={14} />
+              Demo controls
+            </button>
+          )}
+        </div>
+        {tools && host && bundle && (
+          <div className="tools">
+            <div>
+              <b>Presenter tools</b>
+              <small>Optional operational views and session controls.</small>
+            </div>
+            {(Object.keys(pages) as Role[]).map((r) => (
+              <a
+                key={r}
+                target="_blank"
+                rel="noreferrer"
+                href={roleLink(bundle, r)}
+              >
+                {pages[r].nav}
+                <ArrowUpRight size={13} />
+              </a>
+            ))}
+            <button
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(
+                    roleLink(bundle, "patient"),
+                  );
+                  setCopied(true);
+                } catch {
+                  setError(
+                    "Use the Patient link to open or copy the portal address.",
+                  );
+                }
+              }}
+            >
+              <Link size={14} />
+              {copied ? "Copied" : "Copy patient link"}
+            </button>
+            <button onClick={launch} disabled={busy}>
+              <RotateCcw size={14} />
+              New scenario
+            </button>
+          </div>
+        )}
+        <div className="page-heading">
+          <div className="eyebrow">
+            <i />
+            MEDLINK {role === "patient" ? "CARE PORTAL" : "CARE NETWORK"}
+          </div>
+          <h1>{page.title}</h1>
+          <p>
+            {
+              {
+                clinician:
+                  "Manage the consultation, review the evidence, and authorize treatment.",
+                patient: "Your treatment and pickup, in one place.",
+                pharmacy:
+                  "Manage pickup requests, stock availability, and cold-chain incidents.",
+                operations:
+                  "Coordinate disruption recovery and replenishment across the network.",
+              }[role]
+            }
+          </p>
+        </div>
+        {error && (
+          <div className="notice warn" role="alert">
+            <CircleHelp size={17} />
+            <span>{error}</span>
+            <button
+              onClick={() => {
+                setError("");
+                if (!bundle) void launch();
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {!bundle ? (
+          <section className="card launch">
+            <ClipboardPlus size={30} />
+            <h2>Start a synthetic visit</h2>
+            <p>
+              Open a private demo with connected doctor and patient views.
+            </p>
+            <button className="primary" onClick={launch} disabled={busy}>
+              Start demo
+            </button>
+          </section>
+        ) : !bundle.roles[role] ? (
+          <div className="notice">
+            Open the role link supplied by the demo host.
+          </div>
+        ) : !state ? (
+          <div className="empty" role="status">
+            <LoaderCircle className="spin" />
+            Loading workspace…
+          </div>
+        ) : role === "clinician" ? (
+          <Clinician
+            key={bundle.id}
+            bundle={bundle}
+            state={state}
+            act={act}
+            busy={busy}
+            audio={(f) => upload(bundle, role, f)}
+          />
+        ) : role === "patient" ? (
+          <Patient key={bundle.id} bundle={bundle} state={state} act={act} busy={busy} />
+        ) : role === "pharmacy" ? (
+          <Pharmacy state={state} act={act} busy={busy} />
+        ) : (
+          <Operations state={state} act={act} busy={busy} />
+        )}
+        <Footer />
+      </main>
+    </div>
+  );
 }
-
-function Consultation({ state, busy, onExtract, onApprove }: { state: State | null; busy: boolean; onExtract: () => void; onApprove: (corrections: unknown[]) => void }) { const draft = state?.order?.status === "DRAFT"; const [edits, setEdits] = useState<Record<string, string>>({}); const corrections = state?.order?.items.map(item => ({ item_id: item.item_id, explicit_instructions: edits[item.item_id] ?? item.explicit_instructions })) ?? []; return <div className="grid two"><Panel eyebrow="01 / clinician workflow" title="Consultation intake" action={<Pill tone="blue">Synthetic transcript</Pill>}><div className="transcript"><div className="speaker"><span className="avatar clinician">CL</span><div><b>Dr. Morgan Lee</b><small>Fictional consultation · 13:00 UTC</small></div></div><p>“{transcript.replace("Clinician: ", "")}”</p></div><div className="action-row"><Button onClick={onExtract} disabled={busy || !!state?.order}><Activity size={16} /> Run extraction</Button><span className="muted">{state?.ai_provider === "ollama" ? "Ollama · structured JSON" : "Ollama unavailable · deterministic demo fallback"}</span></div></Panel><Panel eyebrow="02 / human review" title="Treatment draft" action={state?.order ? <Pill tone={draft ? "amber" : "green"}>{state.order.status}</Pill> : <Pill>Awaiting extraction</Pill>}><div className="order-list">{state?.order?.items.map(item => <div className="order-item" key={item.product_id}><div className="item-icon">{item.product_id.startsWith("VAC") ? "＋" : <PackageCheck size={18} />}</div><div>{draft ? <input className="edit-input" aria-label={`Edit ${item.product_id}`} value={edits[item.item_id] ?? item.explicit_instructions} onChange={event => setEdits({ ...edits, [item.item_id]: event.target.value })} /> : <b>{item.explicit_instructions}</b>}<small>{item.product_id}</small><blockquote>“{item.evidence_quote}”</blockquote></div><Pill tone="amber">Review</Pill></div>) ?? <div className="empty"><ClipboardCheck size={24} /><span>Run extraction to create a reviewable draft.</span></div>}</div>{draft && <div className="approval-box"><div><ShieldCheck size={18} /><span><b>Clinician authorization required</b><small>Correct the instruction if needed, then approve.</small></span></div><Button onClick={() => onApprove(corrections)} disabled={busy}><Check size={16} /> Approve order</Button></div>}</Panel></div>; }
-
-function Fulfillment({ state, busy, onReserve, onRecover }: { state: State | null; busy: boolean; onReserve: (option: Option) => void; onRecover: (option: Option) => void }) { const recovery = state?.order?.status === "NEEDS_REBOOK"; return <div className="stack"><Panel eyebrow="03 / patient choice" title={recovery ? "Find a new route to treatment" : "Eligible pharmacy options"} action={<Pill tone={recovery ? "red" : "green"}>{recovery ? "Action required" : "Exact-match only"}</Pill>}><div className="callout"><MapPin size={18} /><span><b>{recovery ? "North Pharmacy is unavailable" : "Patient One can choose a pharmacy"}</b><small>{recovery ? "The vaccine lot was quarantined. Original reservation history is preserved." : "Every exact item, fresh inventory, and appointment capacity must be available."}</small></span></div><div className="options">{state?.options.map((option, index) => <div className={`option ${index === 0 ? "recommended" : ""}`} key={option.pharmacy_id}><div className="rank">{index + 1}</div><div className="option-main"><div className="option-title"><b>{state.pharmacies.find(p => p.pharmacy_id === option.pharmacy_id)?.name}</b>{index === 0 && !recovery && <Pill tone="blue">Best fit</Pill>}</div><div className="option-facts"><span><MapPin size={14} />{option.distance_km.toFixed(1)} km</span><span><Clock3 size={14} />{new Date(option.fulfillment_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span><span><PackageCheck size={14} />Exact stock</span></div><small className="reason">{option.reasons.join(" · ")} · Slot {option.slot_id ?? "not required"}</small></div><Button onClick={() => recovery ? onRecover(option) : onReserve(option)} disabled={busy}>{recovery ? "Confirm reroute" : "Reserve"}<ArrowRight size={15} /></Button></div>) ?? <div className="empty"><MapPin size={24} /><span>Approve an order to calculate eligible options.</span></div>}</div></Panel><Panel eyebrow="Operational history" title="Reservations"><div className="history">{state?.reservations.map(r => <div className="history-row" key={r.reservation_id}><span className={`status-dot ${r.status.toLowerCase()}`} /><div><b>{r.reservation_id}</b><small>{r.pharmacy_id} · {r.recovery_reason ?? "Initial reservation"}</small></div><Pill tone={r.status === "DISRUPTED" ? "red" : "green"}>{r.status}</Pill></div>) ?? <div className="empty">No reservations yet.</div>}</div></Panel></div>; }
-
-function Pharmacy({ state, busy, onDisrupt }: { state: State | null; busy: boolean; onDisrupt: () => void }) { const lot = state?.inventory.find(item => item.lot_id === "L-N-FLU"); return <div className="grid two"><Panel eyebrow="04 / pharmacy operator" title="North Pharmacy operations" action={<Pill tone={lot?.status === "QUARANTINED" ? "red" : "green"}>{lot?.status ?? "AVAILABLE"}</Pill>}><div className="lot-card"><div className="lot-header"><div className="item-icon vaccine">＋</div><div><b>L-N-FLU · Demo influenza vaccine</b><small>Cold-chain lot · expires 14 Feb 2026</small></div></div><div className="lot-stats"><div><strong>{lot?.on_hand ?? 0}</strong><small>on hand</small></div><div><strong>{lot?.reserved ?? 0}</strong><small>reserved</small></div><div><strong>{lot?.status === "QUARANTINED" ? "Blocked" : "Active"}</strong><small>allocation</small></div></div></div><div className="danger-box"><AlertTriangle size={18} /><div><b>Simulate refrigerator failure</b><small>Quarantines the lot, releases valid holds once, and flags affected reservations for recovery.</small></div><Button variant="danger" disabled={busy || lot?.status === "QUARANTINED"} onClick={onDisrupt}>Quarantine lot</Button></div></Panel><Panel eyebrow="Audit timeline" title="State changes"><div className="timeline">{state?.events.slice().reverse().map((event, index) => <div className="timeline-row" key={`${event.entity_id}-${index}`}><span className="timeline-line" /><div className="event-icon"><Activity size={14} /></div><div><b>{event.event_type.replaceAll("_", " ")}</b><small>{event.entity_id} · {event.reason}</small></div><span className="muted">now</span></div>) ?? <div className="empty">No events yet.</div>}</div></Panel></div>; }
-
-function Supply({ state, busy, onReplenish }: { state: State | null; busy: boolean; onReplenish: () => void }) { const lot = state?.inventory.find(item => item.lot_id === "L-N-FLU"); return <div className="grid two"><Panel eyebrow="05 / network command" title="Regional supply view" action={<Pill tone="amber">1 shortfall</Pill>}><div className="supply-banner"><div className="supply-number">1</div><div><b>Vaccine replenishment recommended</b><small>North Pharmacy · Demo influenza vaccine · disruption demand</small></div></div><div className="supply-table"><div className="table-head"><span>Pharmacy</span><span>Available</span><span>Need</span><span>State</span></div><div className="table-row"><span><b>North Pharmacy</b><small>L-N-FLU</small></span><span>{lot?.status === "QUARANTINED" ? 0 : lot?.on_hand ?? 0}</span><span>1</span><Pill tone="amber">Proposal</Pill></div><div className="table-row"><span><b>Central Pharmacy</b><small>Fresh lot</small></span><span>2</span><span>0</span><Pill tone="green">Covered</Pill></div></div>{state?.replenishment ? <div className="approved"><Check size={18} /><span><b>Supplier approval recorded</b><small>{state.replenishment.quantity} unit reserved from {state.replenishment.supplier_id}; not yet received.</small></span><Pill tone="green">APPROVED</Pill></div> : <Button onClick={onReplenish} disabled={busy}><Truck size={16} /> Approve replenishment</Button>}</Panel><Panel eyebrow="Decision context" title="Why this matters"><div className="context-list"><div><span className="context-icon"><ClipboardCheck size={16} /></span><span><b>Demand follows the order</b><small>Outstanding treatment intent is visible to network operators.</small></span></div><div><span className="context-icon"><RotateCcw size={16} /></span><span><b>Recovery is exact-match</b><small>No substitution or clinical decision is made by the system.</small></span></div><div><span className="context-icon"><ShieldCheck size={16} /></span><span><b>Approval stays human</b><small>Every operational action is auditable.</small></span></div></div></Panel></div>; }

@@ -1,0 +1,194 @@
+/* Telehealth is the canvas. Assistant and controls float above the same image.
+   A static synthetic portrait is deliberately labelled; it is not live video. */
+.role-clinician { background: #101915; color: #f2f7f4; }
+.role-clinician .mast { background: #101915; border: 0; }
+.role-clinician .mast-inner { max-width: none; padding: 0 24px; min-height: 58px; gap: 24px; }
+.role-clinician .mast-inner .brand { font-size: 21px; }
+.role-clinician .mast-inner .brandmark { width: 30px; height: 30px; }
+.role-clinician .mast-inner .brandmark svg { width: 20px; height: 20px; }
+.role-clinician main { padding: 0 14px 8px; }
+.role-clinician .crumb { min-height: 31px; padding: 0 7px 6px; }
+.role-clinician .crumb > span { font-size: 11px; color: #b4c8be; }
+.role-clinician footer { padding: 10px 0 4px; margin: 0; color: #b4c8be; }
+.role-clinician .glass-visit { --assistant-width: clamp(338px, 30vw, 435px); background: #202d27; border: 1px solid #ffffff26; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 55px #0004; isolation: isolate; }
+.glass-visit > .call-main.card { border-radius: inherit; overflow: hidden; }
+.glass-visit .call-main > .card-head { min-height: 60px; inset: 0 0 auto; padding: 12px 19px; border: 0; background: linear-gradient(180deg, #14221bd9, #14221b70 70%, transparent); }
+.glass-visit .call-main > .card-head .tile { width: 33px; height: 33px; border-radius: 11px; background: #ffffff24; color: #f0fff7; }
+.glass-visit .call-main > .card-head h2 { color: white; font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
+.glass-visit .call-main .assistant-toggle { background: #263f35a6; border: 1px solid #ffffff70; box-shadow: inset 0 1px 1px #ffffff28, 0 4px 12px #0002; color: #f4fff9; padding: 10px 15px; border-radius: 99px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.glass-visit .call-main .call-stage { position: relative; isolation: isolate; display: block; min-height: max(590px, calc(100dvh - 128px)); padding: 76px 24px 185px; background: #394640; }
+.glass-visit .call-video-photo { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 38% 42%; user-select: none; pointer-events: none; }
+.glass-visit .call-photo-shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, #101c1950 0%, transparent 25%, transparent 49%, #0e1b18b0 100%); pointer-events: none; }
+.glass-visit .stage-top { justify-content: flex-start; gap: 8px; flex-wrap: wrap; position: relative; z-index: 1; }
+.glass-visit .stage-top > span, .glass-visit .stage-top > small { background: #13231c99; color: #f1fff7; border: 1px solid #ffffff38; border-radius: 99px; padding: 6px 10px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-size: 11px; font-weight: 550; }
+.glass-visit .stage-top > .tag { color: #fff; background: #213e32ba; }
+.glass-visit .stage-top > small { margin-left: auto; font-variant-numeric: tabular-nums; }
+.glass-visit .call-person { position: absolute; left: 25px; bottom: 158px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-start; gap: 9px; margin: 0; padding: 0; text-align: left; }
+.glass-visit .call-name { border-radius: 13px; padding: 10px 14px; background: #10251eb8; border: 1px solid #ffffff38; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 5px 18px #0002; }
+.glass-visit .call-person .call-name b { display: block; font-size: 17px; color: #fff; font-weight: 650; }
+.glass-visit .call-person .call-name small { display: block; font-size: 11px; color: #e0eee5; margin-top: 2px; }
+.glass-visit .call-status-message { display: flex; align-items: center; gap: 6px; color: #f2fff7; border: 1px solid #ffffff38; border-radius: 99px; padding: 8px 10px; background: #163429cc; font-size: 11px; }
+.glass-visit .clinician-inset { width: 125px; height: 83px; right: 24px; bottom: 158px; border-radius: 15px; background: #13251ec9; border: 1px solid #ffffff50; box-shadow: 0 8px 24px #0003; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.glass-visit .clinician-inset > span { width: 37px; height: 37px; background: #bde4d1; color: #234838; }
+.glass-visit .clinician-inset small { color: #edf9f1; font-size: 10px; }
+.glass-visit .wave { display: none; }
+/* Floating control dock. Consent and start/end stay real, interactive controls. */
+.glass-visit .call-main > .call-dock { left: 18px; right: 18px; bottom: 18px; padding: 12px 15px; gap: 8px 12px; border: 1px solid #ffffff55; border-top-color: #ffffff91; border-radius: 22px; background: #12271ecc; color: #f5fff8; box-shadow: inset 0 1px 0 #ffffff24, 0 12px 30px #0004; backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); max-height: 230px; }
+.glass-visit .call-dock .field > span { color: #e9f7ef; font-size: 11px; font-weight: 650; }
+.glass-visit .call-dock .field select, .glass-visit .call-dock .field textarea, .glass-visit .call-dock .field input[type=file] { background: #edf6ef; color: #15382b; border: 1px solid #d1e3d8; border-radius: 10px; }
+.glass-visit .call-dock .consent { padding: 5px 8px; background: #ffffff0d; border-color: #ffffff30; border-radius: 12px; }
+.glass-visit .call-dock .consent label, .glass-visit .call-dock .consent small { color: #effaf3; }
+.glass-visit .call-dock .primary.wide { background: #d2eddd; border-color: #d2eddd; color: #103e2d; min-height: 42px; box-shadow: 0 4px 13px #0002; }
+.glass-visit .call-dock .end-call { background: #d94c51; border-color: #d94c51; color: #fff; }
+.glass-visit .call-dock .playback button { border-radius: 50%; background: #f0f9f3; color: #123d2d; }
+.glass-visit .call-dock .playback input { accent-color: #bde8d4; }
+.glass-visit .call-dock.expanded-dock { max-height: 270px; }
+.glass-visit.call-finished .call-main > .call-dock { opacity: 1; }
+/* Liquid-glass assistant: translucent, softly refractive, one compact layer. */
+.role-clinician .glass-visit .clinical-assistant { top: 69px; right: 17px; bottom: 18px; width: var(--assistant-width); gap: 10px; padding: 13px; overflow: hidden; border-radius: 25px; border: 1px solid #ffffffc4; border-bottom-color: #ffffff60; background: linear-gradient(135deg, #fcfffe68, #e2f0e75c 65%, #f6f9f27a); color: #193b30; backdrop-filter: blur(16px) saturate(130%); -webkit-backdrop-filter: blur(16px) saturate(130%); box-shadow: inset 0 1px 1px #fff, inset 0 -1px 0 #ffffff60, 0 20px 65px #0a1d1860, 0 3px 12px #0002; }
+.glass-visit .assistant-heading { display: flex; align-items: center; gap: 10px; padding: 2px 4px 5px; background: transparent; }
+.glass-visit .glass-assistant-icon { display: grid; place-items: center; flex: none; width: 37px; height: 37px; border-radius: 13px; color: #125e47; background: #fbfffd91; border: 1px solid #fff9; box-shadow: inset 0 1px 2px #fff8, 0 3px 7px #16382a14; }
+.glass-visit .assistant-title { flex: 1; min-width: 0; }
+.glass-visit .assistant-title strong { display: block; font-size: 17px; line-height: 1.25; letter-spacing: -.035em; }
+.glass-visit .assistant-title small { display: block; font-size: 11px; color: #3d5d51; margin-top: 2px; }
+.glass-visit .assistant-heading .assistant-close { background: #ffffff57; color: #1d493a; border: 1px solid #ffffff80; border-radius: 50%; width: 33px; height: 33px; padding: 0; }
+.glass-visit .assistant-tabs { background: #264b3914; padding: 4px; border: 1px solid #ffffff48; border-radius: 15px; }
+.glass-visit .assistant-tabs button { border-radius: 11px; min-height: 39px; color: #304e43; font-weight: 600; }
+.glass-visit .assistant-tabs button[aria-pressed=true] { color: #154b37; background: #ffffffe0; box-shadow: 0 2px 8px #1a3d2517, inset 0 1px 0 #fff; }
+.glass-visit .clinical-assistant .assistant-pane > .card { border: 0; border-radius: 16px; background: #fafffc20; box-shadow: inset 0 1px 0 #ffffff65; }
+.glass-visit .clinical-assistant .card-head { padding: 10px 13px; border-color: #345a4314; background: transparent; min-height: 47px; }
+.glass-visit .clinical-assistant .card-head .tile { background: #ffffff85; color: #245d47; border-radius: 9px; }
+.glass-visit .clinical-assistant .card-head h2 { color: #19382d; font-size: 14px; }
+.glass-visit .clinical-assistant .panel-meta { background: transparent; color: #395b4e; padding: 9px 13px; border-color: #345a4317; }
+.glass-visit .clinical-assistant .provider { background: #f6fcf73d; color: #254f3c; border-color: #345a4320; padding: 11px 13px; }
+.glass-visit .clinical-assistant .transcript { padding: 0 13px; }
+.glass-visit .clinical-assistant .transcript article { padding: 12px 0; border-color: #345a431c; }
+.glass-visit .clinical-assistant .transcript article.highlight { background: #fff0c7; }
+.glass-visit .clinical-assistant .review-item { padding: 12px 13px; border-color: #345a431c; }
+.glass-visit .clinical-assistant .drug-details { margin: 7px 0; }
+.glass-visit .clinical-assistant .review-item > .text-btn { margin-right: 8px; font-size: 11px; }
+.glass-visit .clinical-assistant .empty-icon, .glass-visit .clinical-assistant .count { background: #ffffff89; border-color: #ffffff9c; }
+.glass-visit .clinical-assistant .approve { background: #eff8f258; border-color: #345a4320; padding: 10px; }
+.glass-visit .clinical-assistant .approve .primary { border-radius: 99px; min-height: 44px; background: #17664f; border-color: #17664f; color: #fff; box-shadow: 0 4px 10px #18442d28; }
+.glass-visit .clinical-assistant .approval-hint { color: #365a49; }
+@media (min-width: 901px) {
+  .glass-visit.assistant-open .call-main .call-stage { padding-right: calc(var(--assistant-width) + 40px); }
+  .glass-visit.assistant-open .clinician-inset { right: calc(var(--assistant-width) + 40px); }
+  .glass-visit.assistant-open .call-main > .call-dock { right: calc(var(--assistant-width) + 35px); }
+  .glass-visit.assistant-open .call-person { max-width: calc(100% - var(--assistant-width) - 190px); }
+}
+@media (max-width: 900px) {
+  .role-clinician main { padding: 0 9px 8px; }
+  .role-clinician .mast-inner { padding: 10px 13px; }
+  .glass-visit .call-main .call-stage { min-height: 435px; padding: 72px 14px 145px; }
+  .glass-visit .call-video-photo { object-position: 30% center; }
+  .glass-visit .call-person { bottom: 75px; left: 12px; max-width: calc(100% - 110px); }
+  .glass-visit .call-person .call-name { padding: 8px 9px; }
+  .glass-visit .call-person .call-name b { font-size: 15px; }
+  .glass-visit .call-person .call-name small { font-size: 10px; }
+  .glass-visit .clinician-inset { width: 91px; height: 70px; bottom: 77px; right: 12px; }
+  .glass-visit .call-main > .call-dock { position: relative; inset: auto; margin: -52px 10px 10px; max-height: none; grid-template-columns: minmax(0, 1fr); }
+  .role-clinician .glass-visit .clinical-assistant { position: relative; inset: auto; width: auto; margin: 10px; max-height: none; overflow: visible; background: linear-gradient(145deg,#eaf4e9eb,#cddfd1f2); }
+  .glass-visit .assistant-pane, .glass-visit .assistant-pane > .card, .glass-visit .assistant-pane .review { flex: auto; overflow: visible; }
+  .glass-visit .assistant-pane .transcript { max-height: 320px; }
+  .glass-visit .review-scroll { overflow: visible; }
+  .glass-visit .clinical-assistant .approve { position: sticky; bottom: 0; }
+}
+@media (max-width: 480px) {
+  .glass-visit .stage-top { gap: 5px; }
+  .glass-visit .stage-top > span, .glass-visit .stage-top > small { font-size: 10px; padding: 5px 7px; }
+  .glass-visit .stage-top > small { margin-left: 0; }
+  .glass-visit .call-main > .card-head { padding-inline: 11px; }
+  .glass-visit .call-main .assistant-toggle { font-size: 11px; padding: 8px 10px; }
+}
+
+/* Doctor perspective: patient fills the canvas; own camera is a picture-in-picture. */
+.glass-visit .clinician-inset { display: block; overflow: hidden; padding: 0; width: 160px; height: 108px; background: #172b25; }
+.glass-visit .clinician-inset > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 34% 42%; }
+.glass-visit .clinician-inset > small { position: absolute; inset: auto 0 0; padding: 15px 7px 6px; background: linear-gradient(transparent,#0b1c17e8); color: white; font-size: 10px; text-shadow: 0 1px 3px #000; }
+.glass-visit .clinical-assistant .assistant-heading { color: #102f24; }
+.glass-visit .clinical-assistant .card { color: #132f26; }
+.glass-visit .clinical-assistant .drug-details dt, .glass-visit .clinical-assistant .assistant-title small { color: #284439; }
+@media (max-width: 900px) {
+  .glass-visit .clinician-inset { width: 100px; height: 75px; }
+  .glass-visit .clinician-inset > small { font-size: 8px; padding: 10px 4px 4px; }
+}
+
+/* Minimal video-call chrome: no persistent source form, nameplate or completed dock. */
+.glass-visit .call-main .call-stage { min-height: max(590px, calc(100dvh - 128px)); padding-bottom: 104px; }
+.glass-visit.call-finished .call-main .call-stage { padding-bottom: 92px; }
+.glass-visit .call-person { bottom: 23px; left: 23px; max-width: 40%; pointer-events: none; }
+.glass-visit .video-name { color: #fff; font-size: 16px; font-weight: 650; text-shadow: 0 1px 5px #000, 0 2px 10px #0009; }
+.glass-visit .clinician-inset, .glass-visit.call-finished .clinician-inset { bottom: 24px; }
+.glass-visit .visit-controls, .glass-visit .video-call-end { position: absolute; bottom: 20px; left: 185px; right: 208px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 9px; }
+.glass-visit.assistant-open .visit-controls, .glass-visit.assistant-open .video-call-end { right: calc(var(--assistant-width) + 210px); }
+.glass-visit .video-toolbar, .glass-visit .call-consent, .glass-visit .video-call-end > span { background: #14221fc9; border: 1px solid #ffffff65; box-shadow: inset 0 1px 0 #ffffff30, 0 6px 20px #0003; backdrop-filter: blur(19px) saturate(135%); -webkit-backdrop-filter: blur(19px) saturate(135%); }
+.glass-visit .video-toolbar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px; border-radius: 99px; max-width: 100%; }
+.glass-visit .video-toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #ffffff38; border-radius: 99px; height: 42px; padding: 0 14px; font-size: 13px; font-weight: 650; white-space: nowrap; color: #fff; background: #ffffff20; }
+.glass-visit .video-toolbar .video-control { width: 42px; padding: 0; flex: none; }
+.glass-visit .video-toolbar .join-call { background: #d2eddd; color: #153d31; border-color: #d2eddd; }
+.glass-visit .video-toolbar .hang-up { background: #dc484f; border-color: #fb8489; }
+.glass-visit .video-toolbar button:disabled { opacity: .5; cursor: not-allowed; }
+.glass-visit .call-seek { width: clamp(35px, 6vw, 82px); min-width: 0; accent-color: #c2ead6; }
+.glass-visit .call-consent { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 99px; color: #fff; font-size: 12px; cursor: pointer; }
+.glass-visit .call-consent input { accent-color: #a4d8bd; }
+.glass-visit .video-call-end { flex-direction: row; justify-content: center; gap: 8px; pointer-events: none; color: white; }
+.glass-visit .video-call-end > svg { background: #192a24b3; width: 34px; height: 34px; padding: 8px; border-radius: 50%; }
+.glass-visit .video-call-end > span { border-radius: 99px; padding: 8px 13px; font-size: 13px; white-space: nowrap; }
+.glass-visit .call-settings { width: min(360px, 85vw); max-height: 290px; overflow: auto; display: grid; gap: 10px; padding: 14px; border: 1px solid #ffffff85; border-radius: 19px; background: #eff8f2ee; color: #163b2e; box-shadow: 0 8px 35px #0004; backdrop-filter: blur(20px); }
+.glass-visit .call-settings-heading { display: flex; justify-content: space-between; align-items: center; }
+.glass-visit .call-settings-heading button { border: none; background: transparent; color: #163b2e; }
+.glass-visit .call-settings .field { min-width: 0; }
+.glass-visit .call-settings textarea { min-height: 90px; }
+.glass-visit .call-error { background: #fff1ef; color: #852928; border-radius: 10px; padding: 8px 12px; font-size: 12px; }
+@media (max-width: 1100px) and (min-width: 901px) {
+  .glass-visit .visit-controls, .glass-visit .video-call-end { left: 14px; right: 14px; bottom: 17px; }
+  .glass-visit.assistant-open .visit-controls, .glass-visit.assistant-open .video-call-end { right: calc(var(--assistant-width) + 25px); }
+  .glass-visit .call-person, .glass-visit .clinician-inset, .glass-visit.call-finished .clinician-inset { bottom: 118px; }
+}
+@media (max-width: 900px) {
+  .glass-visit .call-main .call-stage, .glass-visit.call-finished .call-main .call-stage { min-height: 435px; padding-bottom: 108px; }
+  .glass-visit .call-person { bottom: 112px; left: 13px; }
+  .glass-visit .clinician-inset, .glass-visit.call-finished .clinician-inset { bottom: 104px; right: 12px; }
+  .glass-visit .visit-controls, .glass-visit.assistant-open .visit-controls, .glass-visit .video-call-end, .glass-visit.assistant-open .video-call-end { left: 8px; right: 8px; bottom: 14px; }
+  .glass-visit .video-name { font-size: 14px; }
+  .glass-visit .call-seek { width: 45px; }
+}
+@media (min-width: 1101px) {
+  .glass-visit .visit-controls, .glass-visit .video-call-end { left: 20px; right: 20px; }
+  .glass-visit.assistant-open .visit-controls, .glass-visit.assistant-open .video-call-end { right: calc(var(--assistant-width) + 30px); }
+  .glass-visit .call-person, .glass-visit .clinician-inset { bottom: 100px; }
+  .glass-visit.call-finished .call-person, .glass-visit.call-finished .clinician-inset { bottom: 24px; }
+  .glass-visit.call-finished .video-call-end { left: 145px; right: 195px; }
+  .glass-visit.call-finished.assistant-open .video-call-end { right: calc(var(--assistant-width) + 200px); }
+}
+
+/* Floating treatment sheet: a distinct raised surface, not text printed on glass. */
+.glass-visit.review-popout .clinical-assistant { background: linear-gradient(145deg,#e7f6ed28,#d6e8de1c); padding: 13px; box-shadow: inset 0 1px 0 #ffffff70, 0 18px 45px #071d2440; backdrop-filter: blur(10px) saturate(125%); -webkit-backdrop-filter: blur(10px) saturate(125%); }
+.glass-visit.review-popout .clinical-assistant .assistant-heading { background:#eff8f0aa; border:1px solid #ffffff8c; border-radius:14px; padding:8px; }
+.glass-visit.review-popout .clinical-assistant .assistant-tabs { background:#f0faf0a8; }
+.glass-visit .clinical-assistant .treatment-popout-card { background: linear-gradient(145deg,#f9fdf8f5,#e9f4eceb); border:1px solid #ffffffd9; border-radius:21px; box-shadow: 0 12px 30px #152d2645, inset 0 1px 0 #fff; margin: 3px 0 2px; }
+.glass-visit .clinical-assistant .treatment-popout-card .approve { background:#f3fbf5e8; }
+.glass-visit .clinical-assistant .treatment-popout-card .card-head { padding:14px; }
+.glass-visit .clinician-inset > video, .patient-self-view > video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+.glass-visit .clinician-inset > span { display:grid; place-items:center; width:100%; height:100%; font-size:11px; border-radius:0; background:#243932; color:white; }
+.call-camera-wait { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; background:#162f29; color:#e7f3ed; padding:20px; text-align:center; }
+.glass-visit.assistant-open .call-camera-wait { padding-right:var(--assistant-width); }
+.live-transcript-note { background:#14221fdb; color:white; border-radius:10px; padding:6px 10px; font-size:11px; text-align:center; }
+.patient-call { margin:0 0 14px; padding:12px; border-radius:20px; background:#142a24; color:#f2fff7; }
+.patient-call-top { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:4px 3px 12px; font-size:13px; }
+.patient-call-top span,.patient-call > small { font-size:11px; color:#c4ded0; }
+.patient-call-stage { position:relative; height:clamp(240px,39vw,390px); overflow:hidden; border-radius:15px; background:#203b32; }
+.patient-call-video { width:100%; height:100%; object-fit:cover; object-position:40% center; }
+.patient-call-name { position:absolute; bottom:15px; left:14px; color:white; font-weight:650; text-shadow:0 1px 6px #000; font-size:13px; }
+.patient-self-view { position:absolute; bottom:14px; right:12px; width:93px; height:68px; border:1px solid #ffffff80; border-radius:10px; overflow:hidden; }
+.patient-self-view img { width:100%; height:100%; object-fit:cover; }
+.patient-self-view small { position:absolute; bottom:4px; left:6px; color:white; text-shadow:0 1px 4px black; }
+.patient-call-buttons { position:absolute; bottom:50px; left:50%; transform:translateX(-50%); display:flex; gap:6px; white-space:nowrap; }
+.patient-call-buttons button { border:1px solid #ffffff70; border-radius:99px; padding:9px 12px; background:#152a25c9; color:#fff; display:flex; align-items:center; gap:5px; backdrop-filter:blur(12px); }
+.patient-call-buttons button.hang-up { background:#c33c47; }
+.patient-call > small { display:block; padding:8px 4px 0; }
+@media(max-width:900px){ .glass-visit.assistant-open .call-camera-wait{padding:20px;} .glass-visit.review-popout .clinical-assistant {background:#d9e8dfc9;} .glass-visit .visit-controls .video-toolbar {flex-wrap:wrap;border-radius:22px;} }
+.role-clinician .glass-visit.review-popout .clinical-assistant { background:linear-gradient(145deg,#e7f6ed28,#d6e8de1c); }
+@media(max-width:900px){ .role-clinician .glass-visit.review-popout .clinical-assistant {background:#d9e8dfc9;} }
+.glass-visit .clinical-assistant .assistant-pane > .treatment-popout-card { background:linear-gradient(145deg,#f9fdf8f5,#e9f4eceb); border:1px solid #ffffffd9; border-radius:21px; box-shadow:0 12px 30px #152d2645,inset 0 1px 0 #fff; }

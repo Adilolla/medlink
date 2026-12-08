@@ -1,0 +1,8 @@
+{
+  "orders": 20,
+  "medlink_exact_match_success": 20,
+  "nearest_only_baseline_success": 10,
+  "mean_distance_km": 2.224,
+  "synthetic_only": true,
+  "caveat": "small deterministic fixture; not a real-world outcome"
+}

@@ -18,22 +18,20 @@ This is an independent open-source application for Showcase Your Stuff. It has n
 
 Requirements: Python 3.11+ and Node.js 20+.
 
-```bash
-python3 -m pip install -r requirements.txt
-python3 -m uvicorn backend.main:app --reload --port 8000
+For a fresh standalone project, run:
 
-# in another terminal
-cd frontend && npm install && npm run dev
+```bash
+bash START.command
 ```
 
-Open http://localhost:5173. Use the four views in order: Consultation → Fulfillment → Pharmacy ops → Supply chain. Reset restores the deterministic scenario.
+The launcher installs dependencies into a private environment, builds the frontend, and serves both frontend and API at one loopback URL (normally http://127.0.0.1:5180/demo). Use the actual printed URL if the default port is occupied. Click **Start demo**, then open the role links. See [START_HERE.md](START_HERE.md) for troubleshooting and manual commands. Do not open `frontend/index.html` directly.
 
 Verification:
 
 ```bash
-PYTHONPATH=. pytest -q
+.venv/bin/python -m pytest -q
 npm run build --prefix frontend
-python3 scripts/benchmark.py
+.venv/bin/python scripts/benchmark.py
 ```
 
 ## Architecture
@@ -62,12 +60,30 @@ SQLite is the single operational source for the local app. The domain layer owns
 
 ## Measured results
 
-Latest local verification: 12 backend tests passed, the frontend production build passed, direct Ollama JSON inference passed, and the live MedLink extraction endpoint returned `ai_provider: ollama` with grounded evidence using `qwen2.5:3b`. The synthetic benchmark processed 20 orders: exact-match success `20/20`, nearest-only baseline `10/20`, mean selected distance `2.224 km`. These are simulation results, not healthcare outcomes.
+December 7 source-archive verification: 25 Python tests passed (including 8 domain tests); the routing benchmark was rerun. The prior Mac run reported a passing frontend build and genuine grounded `qwen2.5:3b` inference. Its recorded model and HTTP measurements are in `docs/evidence/`. The archive repair environment could not install npm dependencies (registry DNS/cache unavailable), and has no local Ollama or Whisper; frontend/browser tests and live inference need a fresh run on the Mac. The synthetic benchmark processed 20 orders: exact-match success `20/20`, nearest-only baseline `10/20`, mean selected distance `2.224 km`. These are simulation results, not healthcare outcomes.
 
 ## Evidence and screenshots
 
-The application was visually inspected in the local browser. Native screenshot export was attempted, but the host display denied capture permission; no synthetic or unverified screenshots are included. Run the app locally and follow [`docs/SHOWCASE_DEMO.md`](docs/SHOWCASE_DEMO.md) to capture the four views on a machine with display capture permission.
+The uploaded source contains existing screenshots from the prior implementation; these are not newly captured verification of the archive fixes.
+
+![Clinician review](docs/screenshots/clinician-review.png)
+
+[Patient options](docs/screenshots/patient-options.png) · [Disruption recovery](docs/screenshots/patient-recovery.png) · [Operations](docs/screenshots/supply-recovery.png)
+
+See [the showcase guide](docs/SHOWCASE_DEMO.md) and [architecture](docs/ARCHITECTURE.md) for the recording workflow and scaling tradeoffs.
 
 ## Safety boundary
 
 MedLink does not diagnose, prescribe, determine clinical eligibility, recommend substitutions, transmit orders, contact patients, or claim real-time inventory. Treatment drafts require clinician approval; recovery requires patient confirmation. External pharmacy and supplier behavior is simulated and labelled.
+
+## Call-first redesign (latest source update)
+
+- Dedicated `/demo` launcher. Full-width dark consultation canvas, floating call controls and collapsible care assistant. The bundled consultation is an audio replay with simulated participant tiles, not live video.
+- Separate mobile-first patient care journey with live approved treatment state, pharmacy options and a committed fulfillment activity trace.
+- Persisted trace records actual approved-order, search, reservation, pickup, notification and recovery actions; operational supplier details are excluded from the patient projection. All mutations remain transaction-scoped.
+- 27 Python tests passed, including trace persistence, scope and rollback. The original synthetic routing benchmark remains 20/20 vs 10/20 nearest-only. New UI TypeScript syntax checked; full build and Playwright still require installed npm dependencies (registry DNS unavailable in the archive environment). Earlier screenshots in `docs/screenshots/` are historical, not new captures.
+
+Run `npm ci --prefix frontend`, `npm run build --prefix frontend`, and `npm test --prefix frontend` before recording. See `docs/SHOWCASE_DEMO.md` for the latest sequence.
+
+## Current consolidated version
+The latest UI and webcam patches are included. Start with [the concise handoff](MedLink_Low_Token_Handoff.md), [startup instructions](START_HERE.md), and [optional webcam instructions](WEBCAM_UPDATE.md). The final call-first references are in `medlink_ui_assets/latest/`. Local verification passed the production build and 30 Python tests. Local Ollama with `qwen2.5:3b` returned two grounded replay items. See [verification status](docs/STATUS.md) for browser coverage and camera limits.

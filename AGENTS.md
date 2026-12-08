@@ -1,8 +1,3 @@
-# MedLink repository instructions
+# Agent instructions
 
-- Use synthetic data only; never add credentials or real health information.
-- Keep safety-critical decisions deterministic and testable. Model output is always a draft until clinician approval.
-- Keep the local application independently runnable; Ollama and whisper.cpp are optional.
-- Run `python3 -m unittest discover -s packages/domain/tests -v` after domain changes.
-- Run `PYTHONPATH=. pytest -q` and `npm run build --prefix frontend` after application changes.
-- Update `docs/STATUS.md` and `CHANGELOG.md` when a phase changes.
+Read `MedLink_Low_Token_Handoff.md` first. Follow its token-efficient workflow. Do not read historical handoffs unless necessary. Make targeted changes, keep existing architecture, and run focused tests plus final verification. Synthetic data only; no credentials, clinical autonomy, paid services, or fabricated results. Preserve clinician approval and patient confirmation. Update status/changelog briefly.

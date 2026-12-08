@@ -38,8 +38,14 @@ async def local_demo_boundary(request: Request, call_next):
     # Creation and legacy routes operate only on a direct local connection.
     # A browser request from a foreign site cannot act on the local demo.
     origin = request.headers.get("origin")
-    if origin and not local_host(urlsplit(origin).hostname):
-        return JSONResponse({"detail": "Local demo origin required."}, status_code=403)
+    if origin:
+        try:
+            parsed = urlsplit(origin)
+            allowed = parsed.scheme in {"http", "https"} and local_host(parsed.hostname)
+        except ValueError:
+            allowed = False
+        if not allowed:
+            return JSONResponse({"detail": "Local demo origin required."}, status_code=403)
     path = request.url.path.rstrip("/")
     if not path.startswith("/api/workspaces/") and path != "/api/health":
         if not (request.client and local_host(request.client.host) and local_host(request.url.hostname)):

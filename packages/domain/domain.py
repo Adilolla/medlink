@@ -159,19 +159,35 @@ def reserve_treatment(order: TreatmentOrder, option: MatchOption, lots: dict[str
     existing[request_key] = reservation; order.status = Status.RESERVED
     return reservation
 
+def cancel_hold(reservation: Reservation, lots: dict[str, InventoryLot],
+                slots: dict[str, AppointmentSlot], status: Status, reason: str) -> bool:
+    """Release an active simulated booking exactly once, preserving its history."""
+    if reservation.status != Status.CONFIRMED:
+        return False
+    if status not in (Status.CANCELLED, Status.DISRUPTED):
+        raise ValueError("invalid hold release status")
+    for item_id, lid in reservation.lot_ids.items():
+        lot = lots[lid]
+        lot.reserved -= min(lot.reserved, reservation.quantities.get(item_id, 1))
+        lot.version += 1
+    if reservation.slot_id:
+        slot = slots[reservation.slot_id]
+        slot.booked = max(0, slot.booked - 1)
+        slot.version += 1
+    reservation.status = status
+    reservation.recovery_reason = reason
+    return True
+
+
 def quarantine_and_recover(lot: InventoryLot, reservations: list[Reservation], lots: dict[str, InventoryLot],
                            slots: dict[str, AppointmentSlot]) -> list[Reservation]:
-    lot.status = Status.QUARANTINED; affected = []
+    lot.status = Status.QUARANTINED
+    affected = []
     for reservation in reservations:
-        if reservation.status != Status.CONFIRMED or lot.lot_id not in reservation.lot_ids.values(): continue
-        reservation.status = Status.DISRUPTED; reservation.recovery_reason = "LOT_QUARANTINED"
-        for item_id, lid in reservation.lot_ids.items():
-            held = lots[lid].reserved
-            release = reservation.quantities.get(item_id, 1)
-            if held > 0: lots[lid].reserved -= min(release, held)
-        if reservation.slot_id and slots[reservation.slot_id].booked > 0: slots[reservation.slot_id].booked -= 1
-        affected.append(reservation)
+        if lot.lot_id in reservation.lot_ids.values() and cancel_hold(reservation, lots, slots, Status.DISRUPTED, "LOT_QUARANTINED"):
+            affected.append(reservation)
     return affected
+
 
 def approve_replenishment(proposal: Replenishment) -> None:
     if proposal.status != "PROPOSED" or proposal.quantity <= 0 or proposal.quantity > proposal.supplier_free_qty:

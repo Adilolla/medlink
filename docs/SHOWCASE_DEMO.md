@@ -1,20 +1,22 @@
 # 90-second Showcase Your Stuff demonstration
 
-**0:00–0:12 — Problem.** Show the MedLink command center. “A treatment order is not the same thing as treatment access. MedLink closes the operational gap using only synthetic data.”
+Use only the doctor and patient views on screen. The pharmacy and supply-chain workflows remain implemented as optional presenter tools; describe them rather than opening extra views.
 
-**0:12–0:28 — Consultation.** Open Consultation and run extraction. Show the structured vaccine and medication draft with exact transcript evidence. Edit one instruction if useful, then approve as the clinician. “AI creates a reviewable draft; a human authorizes the order.”
-
-**0:28–0:45 — Fulfillment.** Open Fulfillment. Show North and Central as exact-match options with distance, time, lot, and appointment evidence. Reserve North. “The reservation changes the shared inventory and slot counts.”
-
-**0:45–1:05 — Disruption recovery.** Open Pharmacy ops and quarantine `L-N-FLU`. Show the preserved disrupted reservation, released hold, and audit timeline. Return to Fulfillment and confirm Central as the patient-approved exact-match reroute. “No substitution or clinical decision is invented.”
-
-**1:05–1:20 — Supply response.** Open Supply chain and approve the replenishment proposal. Show supplier stock reserved but not falsely received. “The same operational event produces an auditable upstream response.”
-
-**1:20–1:30 — Engineering close.** Show the README architecture diagram and mention 10 passing backend tests, a passing production build, verified local Ollama extraction with `qwen2.5:3b`, and the synthetic benchmark result. State clearly: local open-source app, simulated external pharmacy/supplier systems, no real patient data.
+- 0–10s: Explain the prescription-to-pickup gap. Introduce MedLink as the coordination layer between the doctor's decision and the patient's pickup.
+- 10–35s: Start a consented fictional consultation replay in the doctor workspace. Show the transcript, end the call, and review and approve the extracted treatment. Label the replay as simulated.
+- 35–60s: The patient portal receives the approved order. Select a demo district, compare eligible pharmacies, and confirm pickup. Show the booking status and committed agent activity. Explain that pharmacy confirmation, stock shortages, rerouting and replenishment are supported by the underlying workflows, without switching screens.
+- 60–90s: Explain how Qwen extraction, clinician approval, deterministic matching/reservation, and persistence are loosely coupled. Describe scaling inference workers, APIs, and the database independently. If useful, cite the historical 20/20 versus 10/20 synthetic benchmark, not real-world outcomes or verified concurrent-user capacity.
 
 ## Recording checklist
 
-- Start FastAPI and Vite from a clean scenario.
-- Confirm the visible `ollama` provider label before calling the extraction live AI; if unavailable, keep the visible fallback label.
-- Use the Reset scenario button before recording.
-- Keep browser zoom at 100% and capture the Consultation, Fulfillment, Pharmacy ops, and Supply chain views.
+1. Run `bash START.command`; visit `/demo`, click Start demo or Start fresh demo, and open Doctor and Patient from the same visit. Place the two browser windows side by side. Do not expose role credentials.
+2. Verify that Ollama is running and the provider label identifies genuine model inference before saying Qwen processed the transcript. Otherwise disclose the fallback. The timestamped fixture replay is not live transcription.
+3. Start a fresh visit before recording, verify both views synchronize, and keep the synthetic-data labels visible.
+4. Run the frontend build and browser tests locally before recording. The two-view launcher update changes presentation only; previous screenshots and performance results are historical.
+5. Optional: Demo controls in the host workspace still provide pharmacy and supply-chain links for testing, but they need not appear in the video.
+
+## Simplified two-view demo
+Open both role links from the same `/demo` visit (compare the short visit ID in each header). Start the call, then end it. The assistant switches to Treatment automatically. Review or remove items and use the fixed Approve treatment order footer. The patient sees consultation and review status, then approved items automatically, without refreshing. Choose location and confirm simulated pickup.
+
+## Minimal call controls
+Use the consent checkbox and Start consultation. The bottom floating toolbar supports playback and End call. Source selection and optional transcript/audio input are behind Call settings. Ending the call removes the toolbar, shows Call ended on the video, and opens treatment review. Approve treatment order; the connected patient portal then receives the approved items. Do not imply that the static portraits are a real video connection.

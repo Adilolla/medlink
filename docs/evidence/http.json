@@ -1,0 +1,58 @@
+{
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "python": "3.14.3",
+  "results": [
+    {
+      "clients": 1,
+      "duration_s": 12.0,
+      "reads": 8803,
+      "reads_per_s": 733.6,
+      "p50_ms": 1.27,
+      "p95_ms": 1.62,
+      "read_errors": 0,
+      "booking_ok": 1,
+      "expected_stale_conflicts": 0,
+      "unexpected_booking_errors": 0,
+      "invariant_violations": 0
+    },
+    {
+      "clients": 10,
+      "duration_s": 12.01,
+      "reads": 10324,
+      "reads_per_s": 859.8,
+      "p50_ms": 5.87,
+      "p95_ms": 33.15,
+      "read_errors": 0,
+      "booking_ok": 1,
+      "expected_stale_conflicts": 9,
+      "unexpected_booking_errors": 0,
+      "invariant_violations": 0
+    },
+    {
+      "clients": 50,
+      "duration_s": 12.13,
+      "reads": 5851,
+      "reads_per_s": 482.4,
+      "p50_ms": 72.77,
+      "p95_ms": 300.46,
+      "read_errors": 0,
+      "booking_ok": 1,
+      "expected_stale_conflicts": 49,
+      "unexpected_booking_errors": 0,
+      "invariant_violations": 0
+    },
+    {
+      "clients": 100,
+      "duration_s": 12.15,
+      "reads": 7726,
+      "reads_per_s": 635.7,
+      "p50_ms": 112.03,
+      "p95_ms": 445.8,
+      "read_errors": 0,
+      "booking_ok": 1,
+      "expected_stale_conflicts": 99,
+      "unexpected_booking_errors": 0,
+      "invariant_violations": 0
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "python": "3.14.3",
+  "results": {
+    "model": "qwen2.5:3b",
+    "fixture_scoring": "Exact set of (product, quantity, strength, form) after grounding, including empty sets.",
+    "cold_latency_s": 4.353,
+    "warm_p50_s": 0.78,
+    "warm_p95_s": 1.09,
+    "correct_warm_cases": 6,
+    "warm_cases": 6,
+    "fallbacks": 0,
+    "runs": [
+      {
+        "fixture": "visit",
+        "cold": true,
+        "provider": "ollama",
+        "latency_s": 4.353,
+        "input_tokens": 207,
+        "output_tokens": 40,
+        "decode_tokens_per_s": 38.63,
+        "exact_fields_correct": true,
+        "evidence_grounded": true
+      },
+      {
+        "fixture": "visit",
+        "cold": false,
+        "provider": "ollama",
+        "latency_s": 1.087,
+        "input_tokens": 207,
+        "output_tokens": 40,
+        "decode_tokens_per_s": 38.53,
+        "exact_fields_correct": true,
+        "evidence_grounded": true
+      },
+      {
+        "fixture": "unknown",
+        "cold": false,
+        "provider": "ollama",
+        "latency_s": 0.776,
+        "input_tokens": 137,
+        "output_tokens": 26,
+        "decode_tokens_per_s": 38.41,
+        "exact_fields_correct": true,
+        "evidence_grounded": true
+      },
+      {
+        "fixture": "negated",
+        "cold": false,
+        "provider": "ollama",
+        "latency_s": 0.251,
+        "input_tokens": 138,
+        "output_tokens": 7,
+        "decode_tokens_per_s": 42.89,
+        "exact_fields_correct": true,
+        "evidence_grounded": true
+      },
+      {
+        "fixture": "historical",
+        "cold": false,
+        "provider": "ollama",
+        "latency_s": 0.244,
+        "input_tokens": 138,
+        "output_tokens": 7,
+        "decode_tokens_per_s": 46.0,
+        "exact_fields_correct": true,
+        "evidence_grounded": true
+      },
+      {
+        "fixture": "ambiguous",
+        "cold": false,
+        "provider": "ollama",
+        "latency_s": 0.826,
+        "input_tokens": 137,
+        "output_tokens": 29,
+        "decode_tokens_per_s": 39.43,
+        "exact_fields_correct": true,
+        "evidence_grounded": true
+      },
+      {
+        "fixture": "quantity",
+        "cold": false,
+        "provider": "ollama",
+        "latency_s": 0.804,
+        "input_tokens": 145,
+        "output_tokens": 26,
+        "decode_tokens_per_s": 38.08,
+        "exact_fields_correct": true,
+        "evidence_grounded": true
+      }
+    ]
+  }
+}

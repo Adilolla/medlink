@@ -2,6 +2,9 @@ name: medlink-ci
 on: [push, pull_request]
 jobs:
   test:
+    timeout-minutes: 10
+    env:
+      MEDLINK_AI_PROVIDER: fixture
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -9,9 +12,14 @@ jobs:
         with: {python-version: '3.12'}
       - run: python -m pip install -r requirements.txt
       - run: python3 data/generate.py
+      - run: python3 -m unittest discover -s packages/domain/tests -v
       - run: PYTHONPATH=. pytest -q
       - uses: actions/setup-node@v4
         with: {node-version: '20'}
       - run: npm ci --prefix frontend
+      - run: npm run lint --prefix frontend
       - run: npm run build --prefix frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm test --prefix frontend
       - run: python3 scripts/benchmark.py
