@@ -192,3 +192,9 @@
 .role-clinician .glass-visit.review-popout .clinical-assistant { background:linear-gradient(145deg,#e7f6ed28,#d6e8de1c); }
 @media(max-width:900px){ .role-clinician .glass-visit.review-popout .clinical-assistant {background:#d9e8dfc9;} }
 .glass-visit .clinical-assistant .assistant-pane > .treatment-popout-card { background:linear-gradient(145deg,#f9fdf8f5,#e9f4eceb); border:1px solid #ffffffd9; border-radius:21px; box-shadow:0 12px 30px #152d2645,inset 0 1px 0 #fff; }
+
+.glass-visit .live-notes { display:grid; gap:8px; padding:12px 13px; }
+.glass-visit .live-notes textarea { width:100%; min-height:115px; resize:vertical; }
+.glass-visit .live-notes small { color:#345a43; line-height:1.4; }
+
+.glass-visit .speech-capture-controls { display:grid; gap:6px; }

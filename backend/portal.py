@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Header, HTTPException, Query, Request
 from starlette.concurrency import run_in_threadpool
 
-from .audio import transcribe, transcribe_call
+from .audio import transcribe
 from .call_signaling import Signal, signaling
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -32,11 +32,11 @@ class Change(BaseModel):
 
 class Start(Change):
     consent: Literal[True]
-    live_audio: bool = False
+    mode: Literal["live", "replay", "paste", "audio"] | None = None
 
 
 class Finalize(Change):
-    mode: Literal["replay", "paste", "audio", "live"]
+    mode: Literal["live", "replay", "paste", "audio"]
     transcript: str = Field(default="", max_length=10000)
 
 
@@ -94,7 +94,7 @@ def check_version(ws, version):
         )
 
 
-def mutate(wid, auth, role, request, action, *, operation=None, allow_earlier_version=False):
+def mutate(wid, auth, role, request, action, *, operation=None):
     with store.open(wid, token(auth), (role,), write=True) as (ws, _):
         if operation:
             receipt = ws.data["receipts"].get(request.request_key)
@@ -106,8 +106,7 @@ def mutate(wid, auth, role, request, action, *, operation=None, allow_earlier_ve
                         "This request key already belongs to a different selection.",
                     )
                 return ws.view(role)
-        if not allow_earlier_version or request.version > ws.data["version"]:
-            check_version(ws, request.version)
+        check_version(ws, request.version)
         try:
             action(ws)
         except ValueError as error:
@@ -135,11 +134,9 @@ def start(wid: str, authorization: Auth, request: Start):
         consultation = ws.data["consultation"]
         if consultation["phase"] != "scheduled":
             raise ValueError("The consultation has already started.")
-        consultation.update(consent=True, live_audio=request.live_audio, phase="in session", started_at=timestamp())
+        consultation.update(consent=True, phase="in session", started_at=timestamp(), mode=request.mode)
 
-    # The Patient can consent just before the Doctor starts. The session
-    # phase is checked inside the write transaction regardless of poll timing.
-    return mutate(wid, authorization, "clinician", request, begin, allow_earlier_version=True)
+    return mutate(wid, authorization, "clinician", request, begin)
 
 
 @router.post("/{wid}/consultation/finalize")
@@ -151,22 +148,16 @@ def finalize(wid: str, authorization: Auth, request: Finalize):
             raise HTTPException(
                 409, "Start the session with recording consent before extraction."
             )
-        if request.mode == "live":
-            if session.get("mode") != "live":
-                raise HTTPException(409, "A live transcript is required.")
-            rows = session["segments"]
-        else:
-            rows = REPLAY if request.mode == "replay" else segments(request.transcript)
+        if session.get("mode") and session["mode"] != request.mode:
+            raise HTTPException(422, "Use the consultation source selected at the start of the visit.")
+        rows = REPLAY if request.mode == "replay" else segments(request.transcript)
+        source = "\n".join(f"{row['speaker']}: {row['text']}" for row in rows)
+        if (len(source.strip()) < 20 or not rows
+                or any(row["speaker"] == "Unattributed" for row in rows)):
+            raise HTTPException(
+                422, "Enter a synthetic transcript with speaker labels."
+            )
         extractor = ws.service
-    return prepare_review(wid, authorization, request, extractor, rows)
-
-
-def prepare_review(wid, authorization, request, extractor, rows):
-    source = "\n".join(f"{row['speaker']}: {row['text']}" for row in rows)
-    if not rows or len(source) > 10_000 or any(row["speaker"] == "Unattributed" for row in rows):
-        raise HTTPException(422, "Enter a synthetic transcript with speaker labels (up to 10,000 characters).")
-    if request.mode != "live" and len(source.strip()) < 20:
-        raise HTTPException(422, "Enter a synthetic transcript with speaker labels.")
     output, provider = extractor.extract(source)
 
     def finish(ws):
@@ -337,63 +328,13 @@ async def audio(wid: str, authorization: Auth, request: Request):
     return {"provider": "whisper.cpp", "transcript": text}
 
 
-@router.post("/{wid}/consultation/recording-consent")
-def recording_consent(wid: str, authorization: Auth, request: Change):
-    def allow(ws):
-        session = ws.data["consultation"]
-        if session["phase"] not in ("scheduled", "in session") or session.get("camera_ended"):
-            raise ValueError("This call has ended.")
-        session.setdefault("patient_recording_consent_at", timestamp())
-
-    return mutate(wid, authorization, "patient", request, allow, allow_earlier_version=True)
-
-
-@router.post("/{wid}/consultation/live-audio")
-async def live_audio(wid: str, authorization: Auth, request: Request):
-    with store.open(wid, token(authorization), ("clinician",)) as (ws, _):
-        session = ws.data["consultation"]
-        if not (
-            session["phase"] == "in session" and session["consent"]
-            and session.get("live_audio") and session.get("patient_recording_consent_at")
-            and session.get("camera_ended")
-        ):
-            raise HTTPException(409, "End a live call with recording consent from both roles before transcription.")
-        version, extractor = ws.data["version"], ws.service
-    data = bytearray()
-    async for chunk in request.stream():
-        if len(data) + len(chunk) > 7_680_128:
-            raise HTTPException(413, "Live transcription accepts up to two minutes of audio.")
-        data.extend(chunk)
-    try:
-        rows = await run_in_threadpool(transcribe_call, bytes(data))
-    except ValueError as error:
-        raise HTTPException(422, str(error)) from error
-    except (RuntimeError, subprocess.TimeoutExpired, OSError, KeyError) as error:
-        raise HTTPException(503, "Local Whisper unavailable or timed out. Retry or paste the transcript.") from error
-    return await run_in_threadpool(
-        prepare_review, wid, authorization, Finalize(version=version, mode="live"), extractor, rows
-    )
-
-
 # Media is exchanged directly by the browsers; this API only negotiates the call.
 CallClient = Annotated[str, Query(pattern=r"^[a-f0-9-]{36}$")]
 
 
-@router.post("/{wid}/call/end")
-def call_end(wid: str, authorization: Auth, request: Change):
-    def end(ws):
-        consultation = ws.data["consultation"]
-        if consultation["phase"] != "in session":
-            raise ValueError("Only an in-session call can be ended.")
-        consultation["camera_ended"] = True
-
-    return mutate(wid, authorization, "clinician", request, end)
-
-
 def call_role(wid, authorization):
     with store.open(wid, token(authorization), ("clinician", "patient")) as (ws, role):
-        consultation = ws.data["consultation"]
-        if consultation.get("camera_ended") or consultation["phase"] not in ("scheduled", "in session"):
+        if ws.data["consultation"]["phase"] not in ("scheduled", "in session"):
             raise HTTPException(409, "This consultation has ended.")
         return role
 

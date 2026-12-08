@@ -85,7 +85,6 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const gate = useRef(false);
   const generation = useRef(0);
-  const latest = useRef<State | null>(null);
   const launch = useCallback(async () => {
     if (gate.current) return;
     gate.current = true;
@@ -96,7 +95,6 @@ export default function App() {
       const next = await opening;
       sessionStorage.setItem("medlink", JSON.stringify(next));
       generation.current += 1;
-      latest.current = null;
       setState(null);
       setBundle(next);
       setTools(false);
@@ -111,12 +109,11 @@ export default function App() {
   useEffect(() => {
     if (!initial && path !== "demo") void launch();
   }, [launch]);
-  const update = useCallback((next: State) => {
-    if (!latest.current || next.version >= latest.current.version) {
-      latest.current = next;
-      setState(next);
-    }
-  }, []);
+  const update = useCallback(
+    (next: State) =>
+      setState((last) => (!last || next.version >= last.version ? next : last)),
+    [],
+  );
   useEffect(() => {
     if (isDemo || !bundle || !bundle.roles[role]) return;
     const ac = new AbortController();
@@ -146,7 +143,7 @@ export default function App() {
     setError("");
     try {
       update(
-        await change(bundle, role, action, body instanceof Blob ? body : { ...body, version: latest.current?.version ?? state.version }),
+        await change(bundle, role, action, { ...body, version: state.version }),
       );
       return true;
     } catch (e) {

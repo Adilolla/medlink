@@ -17,7 +17,7 @@ This archive contains the complete call-first MedLink source, not a patch. No ex
 
 Requirements: Python 3.11+, Node.js 20+ with npm, internet access to install packages on the first run. The script creates a private Python environment, installs the locked frontend dependencies, compiles the actual frontend and serves the build and API from **one local address**. Do not open `frontend/index.html` directly. Old ports 5173/5174 are not used. If startup fails, keep the terminal open and copy the first error; the demo URL is not available until startup completes.
 
-Optional AI: if Ollama is running with `qwen2.5:3b`, MedLink can use genuine local extraction. Otherwise a labeled deterministic fallback is available. No cloud account or paid API is required. The default demo uses recorded audio and fictional portraits. Optional real WebRTC camera mode is described in WEBCAM_UPDATE.md; it does not automatically transcribe live speech. No real patient data or pharmacy bookings.
+Optional AI: if Ollama is running with `qwen2.5:3b`, MedLink can use genuine local extraction. Otherwise a labeled deterministic fallback is available. No cloud account or paid API is required. The default demo uses live WebRTC camera and microphone. The recorded demo is available in Call settings. Optional short local Whisper speech clips and editable speaker-labelled notes are described in WEBCAM_UPDATE.md; continuous automatic transcription is not implemented. No real patient data or pharmacy bookings.
 
 ## Manual equivalent
 

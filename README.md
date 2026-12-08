@@ -78,7 +78,7 @@ MedLink does not diagnose, prescribe, determine clinical eligibility, recommend 
 
 ## Call-first redesign (latest source update)
 
-- Dedicated `/demo` launcher. Full-width dark consultation canvas, floating call controls and collapsible care assistant. The bundled consultation is an audio replay with simulated participant tiles, not live video.
+- Dedicated `/demo` launcher. Full-width dark consultation canvas, floating call controls and collapsible care assistant. Live WebRTC camera and microphone are the default; the bundled audio replay is an explicit fallback.
 - Separate mobile-first patient care journey with live approved treatment state, pharmacy options and a committed fulfillment activity trace.
 - Persisted trace records actual approved-order, search, reservation, pickup, notification and recovery actions; operational supplier details are excluded from the patient projection. All mutations remain transaction-scoped.
 - 27 Python tests passed, including trace persistence, scope and rollback. The original synthetic routing benchmark remains 20/20 vs 10/20 nearest-only. New UI TypeScript syntax checked; full build and Playwright still require installed npm dependencies (registry DNS unavailable in the archive environment). Earlier screenshots in `docs/screenshots/` are historical, not new captures.
@@ -86,4 +86,8 @@ MedLink does not diagnose, prescribe, determine clinical eligibility, recommend 
 Run `npm ci --prefix frontend`, `npm run build --prefix frontend`, and `npm test --prefix frontend` before recording. See `docs/SHOWCASE_DEMO.md` for the latest sequence.
 
 ## Current consolidated version
-The latest UI and webcam patches are included. Start with [the concise handoff](MedLink_Low_Token_Handoff.md), [startup instructions](START_HERE.md), and [optional webcam instructions](WEBCAM_UPDATE.md). The final call-first references are in `medlink_ui_assets/latest/`. Local verification passed the production build and 30 Python tests. Local Ollama with `qwen2.5:3b` returned two grounded replay items. See [verification status](docs/STATUS.md) for browser coverage and camera limits.
+The latest UI and webcam patches are included. Start with [the concise handoff](MedLink_Low_Token_Handoff.md), [startup instructions](START_HERE.md), and [optional webcam instructions](WEBCAM_UPDATE.md). The final call-first references are in `medlink_ui_assets/latest/`. Current merged backend: 30 tests passed. Full frontend build and real webcam use remain unverified here. Older status notes and screenshots are historical.
+
+### Live consultation (latest update)
+
+Open both role links from one demo. On the Doctor screen confirm synthetic consent and start the consultation; on the Patient screen join with camera. Unmute both microphones to speak. The patient is the large remote video on the doctor screen; your camera is the inset. The assistant accepts speaker-labelled notes and optional 10-second local Whisper clips from either audio stream. Review and correct the text before ending the call and approving treatment. No automatic recording or continuous transcription; local Whisper must be installed for clips. Use only fictional dialogue. See [live call instructions](WEBCAM_UPDATE.md).

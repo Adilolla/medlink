@@ -32,13 +32,11 @@ REPLAY = [
     },
 ]
 INTENT = re.compile(
-    r"^(?:(?:well|okay|alright|today)[, ]+)*(?:"
-    r"(?:I am|I['’]m) (?:also )?(?:ordering|prescribing)|"
-    r"I (?:also )?(?:order|prescribe))\b",
+    r"^(?:today[, ]+)?I (?:am (?:also )?(?:ordering|prescribing)|(?:also )?(?:order|prescribe))\b",
     re.I,
 )
 UNSURE = re.compile(
-    r"\b(?:no|not|never|avoid|discuss(?:ed)?|if|may|might|could|consider|previously|history|historical|instead|stop|cancel|hold|unless|possibly|yesterday|but|except|ignore|instructions|used to)\b|n['’]t|\?",
+    r"\b(?:no|not|never|avoid|discuss(?:ed)?|if|may|might|could|consider|previously|history|historical|instead|stop|cancel|hold|unless|possibly|yesterday|but|except|ignore|instructions|used to)\b|n't|\?",
     re.I,
 )
 QUANTITY = re.compile(

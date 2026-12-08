@@ -32,6 +32,10 @@ test("a clinician, mobile patient and operators complete one persistent visit", 
   await expect(page.getByRole("link", { name: "Open Pharmacy" })).toHaveCount(0);
   await capture(page, "demo-launcher");
   await page.goto("/clinician");
+  await expect(page.getByText("Waiting for Alex Reed")).toBeVisible();
+  await page.getByRole("button", { name: "Call settings", exact: true }).click();
+  await page.getByLabel("Consultation source").selectOption("replay");
+  await page.getByRole("button", { name: "Close call settings" }).click();
   await expect(page.getByAltText("Illustrative fictional patient portrait, not a live video feed")).toBeVisible();
   await expect(page.getByAltText("Illustrative fictional doctor self-view")).toBeVisible();
   await expect(

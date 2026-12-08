@@ -26,7 +26,7 @@ import { Alert, Card, DrugIcon, Empty, Tag, Timeline, time } from "./ui";
 
 export type ViewProps = { state: State; act: Action; busy: boolean };
 export function Patient({ state, bundle, act, busy }: ViewProps & { bundle: Bundle }) {
-  const media = useCallMedia(bundle, "patient", !!state.camera_ended || state.visit_phase === "review" || state.visit_phase === "approved" || !!state.order);
+  const media = useCallMedia(bundle, "patient", state.visit_phase === "review" || state.visit_phase === "approved" || !!state.order);
   const [selection, setSelection] = useState<{
     id: string;
     version: number;
@@ -44,18 +44,15 @@ export function Patient({ state, bundle, act, busy }: ViewProps & { bundle: Bund
   );
   return (
     <div className="patient-wrap">
-      {!state.order && !state.camera_ended && state.visit_phase !== "review" && <section className="patient-call" aria-label="Telehealth camera call">
-        <div className="patient-call-top"><b>Telehealth visit</b><span>{media.local ? media.status : "Camera off · optional"}</span></div>
+      {!state.order && state.visit_phase !== "review" && <section className="patient-call" aria-label="Telehealth camera call">
+        <div className="patient-call-top"><b>Telehealth visit</b><span>{media.local ? media.status : "Camera off"}</span></div>
         <div className="patient-call-stage">
-          {media.remote ? <StreamVideo stream={media.remote} label="Live doctor camera" className="patient-call-video"/> : media.local ? <div className="call-camera-wait"><Video size={32}/><b>Waiting for your doctor</b></div> : <img className="patient-call-video" src="/doctor-demo.png" alt="Illustrative doctor portrait, not live video"/>}
-          <span className="patient-call-name">Dr. Morgan Lee</span>
-          <div className="patient-self-view">{media.local ? <StreamVideo stream={media.local} muted label="Your camera"/> : <img src="/patient-demo.png" alt="Illustrative patient portrait"/>}<small>You</small></div>
+          {media.remote ? <StreamVideo stream={media.remote} label="Live doctor camera" className="patient-call-video"/> : media.local ? <div className="call-camera-wait"><Video size={32}/><b>Waiting for your doctor</b></div> : <div className="call-camera-wait"><Video size={32}/><b>Join your doctor</b><small>Enable your camera and microphone to connect.</small></div>}
+          <span className="patient-call-name">Demo clinician</span>
+          <div className="patient-self-view">{media.local ? <StreamVideo stream={media.local} muted label="Your camera"/> : <span>Camera off</span>}<small>You</small></div>
           <div className="patient-call-buttons">{media.local ? <><button aria-label={media.mic ? "Mute microphone" : "Unmute microphone"} onClick={media.toggleMic}>{media.mic ? <Mic/> : <MicOff/>}</button><button className="hang-up" onClick={media.stop}><PhoneOff size={17}/> Leave call</button></> : <button disabled={media.starting} onClick={() => void media.start()}><VideoOff size={17}/> {media.starting ? "Opening camera…" : "Join with camera"}</button>}</div>
         </div>
-        <small>Microphone starts muted. The Doctor can transcribe up to two minutes of this fictional call locally if you agree.</small>
-        {media.local && (state.patient_recording_consent
-          ? <small role="status">You agreed to local transcription for this visit. Muted speech is excluded.</small>
-          : <button disabled={busy} onClick={() => act("consultation/recording-consent")}>Allow local transcription</button>)}
+        <small>Live webcam and microphone (muted initially). Unmute to talk. No automatic recording. With demo consent, the clinician may capture short local speech clips.</small>
         {media.error && <p role="alert">{media.error}</p>}
       </section>}
       <section className="patient-hero compact-patient-hero">
@@ -77,7 +74,7 @@ export function Patient({ state, bundle, act, busy }: ViewProps & { bundle: Bund
       >
         {!state.order ? (
           <div role="status" aria-live="polite">
-            <Empty icon={Clock3} title={(state.visit_phase === "review" || state.camera_ended) ? "Your doctor is reviewing treatment" : state.visit_phase === "in session" ? "Consultation in progress" : "Waiting for your clinician"}>
+            <Empty icon={Clock3} title={state.visit_phase === "review" ? "Your doctor is reviewing treatment" : state.visit_phase === "in session" ? "Consultation in progress" : "Waiting for your clinician"}>
               No action needed yet. Keep this page open; your approved treatment will appear automatically.
             </Empty>
           </div>

@@ -70,24 +70,8 @@ UI update does not change backend contracts. Existing backend tests pass (29); c
 ## Consolidated handoff archive
 Merged corrected standalone source and subsequent UI/webcam patches in order. 30 Python tests passed; benchmark 20/20 vs 10/20, 2.224 km mean distance. Startup shell syntax passed. Offline npm ci failed (ENOTCACHED for yaml); full React build and webcam browser/hardware verification remain local tasks. Includes latest static design previews; they are not live React captures. No local Mac edits or Git history imported. See `MedLink_Low_Token_Handoff.md`.
 
-## Local verification · December 7, 2026
+## Live clinician-led consultation
 
-The macOS launcher installed dependencies and served the production app on port 5180. The production build, 30 pytest cases, 8 standalone domain tests and all three Chromium tests passed. Separate role contexts verified approval, pickup, disruption, reconfirmation and replenishment, plus decoded WebRTC video with synthetic media. Local Qwen returned two grounded replay items. That run used synthetic camera input. The refreshed review, options and recovery screenshots come from this browser run.
-
-### Real-device call check
-
-Chrome verified both role views with the MacBook camera and microphone. The Doctor can end the call before providing a transcript. Both roles release their media, and the Patient cannot rejoin the ended call.
-
-### Consented live-call transcription
-
-The Doctor and Patient explicitly permit recording for the visit. The Doctor browser buffers up to two minutes in memory, then submits separate role audio channels at hang-up. Local Whisper creates timestamped turns and existing extraction creates a private draft. Clinician approval remains required. Transcript paste remains available if capture or inference fails.
-
-### Live draft accuracy check
-
-The empty-draft reproduction traced to Whisper transcribing an affirmative scripted order as a negated statement. Qwen left that transcript empty as expected. With the local English small Whisper model, a fresh physical camera and microphone run captured both role turns and Qwen drafted the one-dose fictional vaccine with linked evidence. The Patient portal stayed empty through review and updated after explicit Doctor approval. 35 Python tests and four production browser cases passed, including the separate synthetic speech case.
-
-### Showcase recording rehearsal
-
-A close-together Patient consent and Doctor start exposed a stale-view conflict. Both independently authorized actions now check the current call phase under the write transaction and tolerate an earlier view version. Approval and booking still require current state. Both consent orders are covered in the 37-test Python suite.
-
-The timed Mac webcam and microphone run used scripted fictional audio, a local Whisper transcript and a Qwen draft. The Patient received the item after Doctor approval at 44s and the North Pharmacy simulated booking at 56s. Closing narration finished at 72s.
+- Default source is live WebRTC, with real role-specific remote and self video and mic controls; replay must be selected deliberately. Persisted source prevents switching to a replay transcript after a live visit starts.
+- Optional explicit 10-second per-speaker clips use local PCM and the existing Whisper endpoint, with editable clinician-reviewed notes and manual fallback. No continuous capture.
+- 31 Python tests passed; standalone audio utility type check, WAV encoding check, and touched TypeScript syntax checks passed. Full npm build/Playwright, hardware, and real Whisper verification blocked in this environment. No GitHub push performed.

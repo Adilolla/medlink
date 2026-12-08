@@ -19,6 +19,3 @@ data/*.sqlite3-wal
 frontend/test-results/
 frontend/playwright-report/
 *.tsbuildinfo
-
-# Local reference imagery used for design inspiration
-medlink_ui_assets/latest/*-inspiration.webp
