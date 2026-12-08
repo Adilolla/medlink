@@ -94,7 +94,7 @@ def check_version(ws, version):
         )
 
 
-def mutate(wid, auth, role, request, action, *, operation=None):
+def mutate(wid, auth, role, request, action, *, operation=None, allow_earlier_version=False):
     with store.open(wid, token(auth), (role,), write=True) as (ws, _):
         if operation:
             receipt = ws.data["receipts"].get(request.request_key)
@@ -106,7 +106,8 @@ def mutate(wid, auth, role, request, action, *, operation=None):
                         "This request key already belongs to a different selection.",
                     )
                 return ws.view(role)
-        check_version(ws, request.version)
+        if not allow_earlier_version or request.version > ws.data["version"]:
+            check_version(ws, request.version)
         try:
             action(ws)
         except ValueError as error:
@@ -136,7 +137,9 @@ def start(wid: str, authorization: Auth, request: Start):
             raise ValueError("The consultation has already started.")
         consultation.update(consent=True, live_audio=request.live_audio, phase="in session", started_at=timestamp())
 
-    return mutate(wid, authorization, "clinician", request, begin)
+    # The Patient can consent just before the Doctor starts. The session
+    # phase is checked inside the write transaction regardless of poll timing.
+    return mutate(wid, authorization, "clinician", request, begin, allow_earlier_version=True)
 
 
 @router.post("/{wid}/consultation/finalize")
@@ -340,9 +343,9 @@ def recording_consent(wid: str, authorization: Auth, request: Change):
         session = ws.data["consultation"]
         if session["phase"] not in ("scheduled", "in session") or session.get("camera_ended"):
             raise ValueError("This call has ended.")
-        session["patient_recording_consent_at"] = timestamp()
+        session.setdefault("patient_recording_consent_at", timestamp())
 
-    return mutate(wid, authorization, "patient", request, allow)
+    return mutate(wid, authorization, "patient", request, allow, allow_earlier_version=True)
 
 
 @router.post("/{wid}/consultation/live-audio")

@@ -95,3 +95,5 @@
 - Added two-party consent for local live-call transcription. Doctor hang-up transcribes the call and opens treatment review for clinician approval.
 
 - Prefer the cached English small Whisper model for live calls. Accept explicit spoken order forms such as “I’m ordering” while keeping negated and historical statements out of treatment drafts.
+
+- Fixed a timing conflict when Patient recording consent and Doctor call start use the same workspace revision. Approval and booking still require the current revision.

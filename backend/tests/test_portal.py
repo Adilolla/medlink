@@ -487,3 +487,25 @@ def test_live_whisper_prefers_cached_small_model(tmp_path, monkeypatch):
     assert whisper_model(live=True) == cache / "custom.bin"
     monkeypatch.setenv("MEDLINK_WHISPER_LIVE_MODEL", str(cache / "live.bin"))
     assert whisper_model(live=True) == cache / "live.bin"
+
+
+@pytest.mark.parametrize("patient_first", [True, False])
+def test_call_start_and_patient_consent_can_use_same_view_version(demo, patient_first):
+    version = demo.get("clinician")["version"]
+
+    def start():
+        return demo.post("clinician", "consultation/start", version=version, consent=True, live_audio=True)
+
+    def consent():
+        return demo.post("patient", "consultation/recording-consent", version=version)
+
+    actions = (consent, start) if patient_first else (start, consent)
+    for action in actions:
+        assert action().is_success
+    session = demo.get("clinician")["consultation"]
+    assert session["phase"] == "in session" and session["consent"] and session["live_audio"]
+    assert session["patient_recording_consent_at"]
+    assert start().status_code == 409
+    assert demo.post("clinician", "call/end", version=version).status_code == 409
+    assert demo.post("clinician", "call/end").is_success
+    assert consent().status_code == 409

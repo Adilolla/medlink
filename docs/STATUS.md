@@ -85,3 +85,9 @@ The Doctor and Patient explicitly permit recording for the visit. The Doctor bro
 ### Live draft accuracy check
 
 The empty-draft reproduction traced to Whisper transcribing an affirmative scripted order as a negated statement. Qwen left that transcript empty as expected. With the local English small Whisper model, a fresh physical camera and microphone run captured both role turns and Qwen drafted the one-dose fictional vaccine with linked evidence. The Patient portal stayed empty through review and updated after explicit Doctor approval. 35 Python tests and four production browser cases passed, including the separate synthetic speech case.
+
+### Showcase recording rehearsal
+
+A close-together Patient consent and Doctor start exposed a stale-view conflict. Both independently authorized actions now check the current call phase under the write transaction and tolerate an earlier view version. Approval and booking still require current state. Both consent orders are covered in the 37-test Python suite.
+
+The timed Mac webcam and microphone run used scripted fictional audio, a local Whisper transcript and a Qwen draft. The Patient received the item after Doctor approval at 44s and the North Pharmacy simulated booking at 56s. Closing narration finished at 72s.
