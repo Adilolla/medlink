@@ -430,3 +430,24 @@ def test_live_transcription_requires_both_roles_and_keeps_draft_private(demo):
     assert [item["productId"] for item in state["consultation"]["draft"]] == ["MED-001"]
     assert "consultation" not in demo.get("patient")
     assert demo.get("patient")["order"] is None
+
+
+def test_live_audio_uses_channel_roles_and_preserves_leading_silence():
+    import io
+    import struct
+    import wave
+
+    from backend.audio import transcribe_call
+
+    raw = io.BytesIO()
+    with wave.open(raw, "wb") as recording:
+        recording.setparams((2, 2, 16000, 0, "NONE", ""))
+        recording.writeframes(struct.pack("<hh", 100, 0) * 16000)
+        recording.writeframes(struct.pack("<hh", 0, 100) * 16000)
+    with patch("backend.audio._transcribe", return_value=[
+        {"offsets": {"from": 0, "to": 1000}, "text": "Synthetic speech."},
+    ]):
+        rows = transcribe_call(raw.getvalue())
+    assert [(row["speaker"], row["at"]) for row in rows] == [
+        ("Clinician", 0), ("Patient", .88),
+    ]

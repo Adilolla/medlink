@@ -10,6 +10,9 @@ def test_local_web_routes(tmp_path):
     (tmp_path / "index.html").write_text("<html>MedLink build fixture</html>")
     (tmp_path / "assets" / "app.js").write_text("console.log('test')")
     (tmp_path / "consultation.mp3").write_bytes(b"fixture")
+    (tmp_path / "call-pcm.js").write_text("registerProcessor('call-pcm', Test);")
+    (tmp_path / "doctor-demo.png").write_bytes(b"fixture")
+    (tmp_path / "patient-demo.png").write_bytes(b"fixture")
     app = FastAPI()
     @app.get("/api/health")
     def health():
@@ -21,5 +24,8 @@ def test_local_web_routes(tmp_path):
         assert "MedLink build fixture" in client.get("/" + page).text
     assert client.get("/assets/app.js").status_code == 200
     assert client.get("/consultation.mp3").status_code == 200
+    assert client.get("/call-pcm.js").headers["content-type"].startswith("text/javascript")
+    assert client.get("/doctor-demo.png").headers["content-type"] == "image/png"
+    assert client.get("/patient-demo.png").headers["content-type"] == "image/png"
     assert client.get("/api/health").json() == {"status": "ok"}
     assert client.get("/api/not-a-route").status_code == 404

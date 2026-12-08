@@ -92,8 +92,12 @@ def transcribe_call(wav: bytes) -> list[dict]:
     for channel, speaker in enumerate(("Clinician", "Patient")):
         pcm = samples[channel::2]
         # Skip a silent channel and silence-only Whisper segments.
-        if max(map(abs, pcm), default=0) < 32:
+        first_signal = next((i for i, sample in enumerate(pcm) if abs(sample) >= 32), None)
+        if first_signal is None:
             continue
+        # Keep some leading context while preserving the shared call clock.
+        origin = max(0, first_signal - 1920)
+        pcm = pcm[origin:]
         clip = io.BytesIO()
         with wave.open(clip, "wb") as target:
             target.setparams((1, 2, 16000, 0, "NONE", ""))
@@ -109,7 +113,7 @@ def transcribe_call(wav: bytes) -> list[dict]:
             if text and max(map(abs, pcm[start:end]), default=0) >= 32:
                 if text.startswith(("[", "(")) and text.endswith(("]", ")")):
                     continue
-                rows.append({"at": start / 16000, "speaker": speaker, "text": text})
+                rows.append({"at": (origin + start) / 16000, "speaker": speaker, "text": text})
     rows.sort(key=lambda row: row["at"])
     if not rows:
         raise ValueError("Whisper found no speech. Paste a speaker-labelled transcript to continue.")

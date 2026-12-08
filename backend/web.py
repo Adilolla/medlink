@@ -23,7 +23,19 @@ def attach_frontend(app: FastAPI, dist: Path) -> None:
         app.add_api_route("/" + page, spa, methods=["GET"], include_in_schema=False)
 
     app.mount("/assets", StaticFiles(directory=dist / "assets"), name="frontend_assets")
-    if (dist / "consultation.mp3").is_file():
-        @app.get("/consultation.mp3", include_in_schema=False)
-        def recording():
-            return FileResponse(dist / "consultation.mp3", media_type="audio/mpeg")
+    def public_file(path: Path, media_type: str):
+        def serve():
+            return FileResponse(path, media_type=media_type)
+        return serve
+
+    for file, media_type in (
+        ("consultation.mp3", "audio/mpeg"),
+        ("call-pcm.js", "text/javascript"),
+        ("doctor-demo.png", "image/png"),
+        ("patient-demo.png", "image/png"),
+    ):
+        if (dist / file).is_file():
+            app.add_api_route(
+                "/" + file, public_file(dist / file, media_type),
+                methods=["GET"], include_in_schema=False,
+            )
