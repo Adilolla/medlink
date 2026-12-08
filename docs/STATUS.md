@@ -77,3 +77,7 @@ The macOS launcher installed dependencies and served the production app on port 
 ### Real-device call check
 
 Chrome verified both role views with the MacBook camera and microphone. The Doctor can end the call before providing a transcript. Both roles release their media, and the Patient cannot rejoin the ended call.
+
+### Consented live-call transcription
+
+The Doctor and Patient explicitly permit recording for the visit. The Doctor browser buffers up to two minutes in memory, then submits separate role audio channels at hang-up. Local Whisper creates timestamped turns and existing extraction creates a private draft. Clinician approval remains required. Transcript paste remains available if capture or inference fails.

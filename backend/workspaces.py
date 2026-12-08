@@ -95,6 +95,7 @@ class Workspace:
         if role == "patient":
             # Share progress only, never the consultation transcript or draft.
             base["visit_phase"] = self.data["consultation"]["phase"]
+            base["patient_recording_consent"] = bool(self.data["consultation"].get("patient_recording_consent_at"))
             base["camera_ended"] = self.data["consultation"].get("camera_ended", False)
             base["agent_trace"] = [
                 {k: entry[k] for k in ("step", "message", "at")}

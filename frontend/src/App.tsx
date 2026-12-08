@@ -146,7 +146,7 @@ export default function App() {
     setError("");
     try {
       update(
-        await change(bundle, role, action, { ...body, version: latest.current?.version ?? state.version }),
+        await change(bundle, role, action, body instanceof Blob ? body : { ...body, version: latest.current?.version ?? state.version }),
       );
       return true;
     } catch (e) {

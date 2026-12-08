@@ -55,7 +55,7 @@ export function useCallMedia(bundle: Bundle, role: "clinician" | "patient", ende
       if (!id) return;
       const connection = new RTCPeerConnection({ iceServers: [] }); pc = connection;
       local!.getTracks().forEach(t => connection.addTrack(t, local!));
-      connection.ontrack = e => { if (active && pc === connection) setRemote(e.streams[0] ?? new MediaStream([e.track])); };
+      connection.ontrack = e => { if (active && pc === connection) setRemote(new MediaStream(e.streams[0]?.getTracks() ?? [e.track])); };
       connection.onicecandidate = e => { if (active && pc === connection && e.candidate) queue("ice", id, e.candidate.toJSON()); };
       connection.onconnectionstatechange = () => { if (active && pc === connection) { setStatus(connection.connectionState === "connected" ? "Connected" : connection.connectionState === "failed" ? "Connection failed — rejoin camera" : connection.connectionState === "disconnected" ? "Connection interrupted" : "Connecting…"); } };
     }

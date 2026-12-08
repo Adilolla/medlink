@@ -52,7 +52,10 @@ export function Patient({ state, bundle, act, busy }: ViewProps & { bundle: Bund
           <div className="patient-self-view">{media.local ? <StreamVideo stream={media.local} muted label="Your camera"/> : <img src="/patient-demo.png" alt="Illustrative patient portrait"/>}<small>You</small></div>
           <div className="patient-call-buttons">{media.local ? <><button aria-label={media.mic ? "Mute microphone" : "Unmute microphone"} onClick={media.toggleMic}>{media.mic ? <Mic/> : <MicOff/>}</button><button className="hang-up" onClick={media.stop}><PhoneOff size={17}/> Leave call</button></> : <button disabled={media.starting} onClick={() => void media.start()}><VideoOff size={17}/> {media.starting ? "Opening camera…" : "Join with camera"}</button>}</div>
         </div>
-        <small>Optional live webcam and microphone (muted initially). No automatic recording; demo portraits are illustrative.</small>
+        <small>Microphone starts muted. The Doctor can transcribe up to two minutes of this fictional call locally if you agree.</small>
+        {media.local && (state.patient_recording_consent
+          ? <small role="status">You agreed to local transcription for this visit. Muted speech is excluded.</small>
+          : <button disabled={busy} onClick={() => act("consultation/recording-consent")}>Allow local transcription</button>)}
         {media.error && <p role="alert">{media.error}</p>}
       </section>}
       <section className="patient-hero compact-patient-hero">

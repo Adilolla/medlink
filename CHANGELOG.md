@@ -91,3 +91,5 @@
 - Stabilized the synthetic camera join test and verified decoded video in both role views.
 
 - Persisted Doctor hang-up immediately, including when treatment review still needs a transcript. Verified both roles with real camera and microphone tracks.
+
+- Added two-party consent for local live-call transcription. Doctor hang-up transcribes the call and opens treatment review for clinician approval.

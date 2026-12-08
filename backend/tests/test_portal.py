@@ -399,3 +399,34 @@ def test_doctor_ends_camera_before_transcript(demo):
         "clinician", "consultation/finalize", mode="paste",
         transcript="Clinician: I order one package of Demo Medication A.",
     ).is_success
+
+
+def test_live_transcription_requires_both_roles_and_keeps_draft_private(demo):
+    client = TestClient(main.app)
+    url = demo.prefix + "/consultation/live-audio"
+
+    def upload(role="clinician"):
+        return client.post(url, headers=demo.headers(role), content=b"recorded PCM")
+
+    assert demo.post("clinician", "consultation/start", consent=True, live_audio=True).is_success
+    assert upload("patient").status_code == 403
+    assert upload().status_code == 409
+    assert demo.post("clinician", "consultation/recording-consent").status_code == 403
+    assert demo.post("patient", "consultation/recording-consent").is_success
+    assert upload().status_code == 409
+    assert demo.post("clinician", "call/end").is_success
+    rows = [
+        {"at": 0, "speaker": "Patient", "text": "I order one dose of the flu vaccine."},
+        {"at": 2, "speaker": "Clinician", "text": "I order one package of Demo Medication A."},
+    ]
+    with patch("backend.portal.transcribe_call", return_value=rows) as whisper:
+        response = upload()
+    assert response.is_success, response.text
+    whisper.assert_called_once_with(b"recorded PCM")
+    state = response.json()
+    assert state["order"] is None
+    assert state["consultation"]["phase"] == "review"
+    assert state["consultation"]["segments"] == rows
+    assert [item["productId"] for item in state["consultation"]["draft"]] == ["MED-001"]
+    assert "consultation" not in demo.get("patient")
+    assert demo.get("patient")["order"] is None

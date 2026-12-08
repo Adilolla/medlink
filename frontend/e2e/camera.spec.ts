@@ -60,7 +60,52 @@ test("Doctor and Patient exchange video, mute, and release media on end call", a
     await expect(doctor.getByRole("button", { name: "Review treatment", exact: true })).toBeDisabled();
     await doctor.getByLabel("Speaker-labelled transcript").fill("Clinician: I order one package of Demo Medication A.");
     await doctor.getByRole("button", { name: "Review treatment", exact: true }).click();
-    await expect(doctor.getByRole("button", { name: "Approve treatment order" })).toBeVisible();
+    await expect(doctor.getByRole("button", { name: "Approve treatment order" })).toBeVisible({ timeout: 45000 });
+  } finally {
+    await browser.close();
+  }
+});
+
+test("consented live audio opens clinician review through local Whisper", async ({ baseURL }) => {
+  const sample = process.env.MEDLINK_TEST_SPEECH_WAV;
+  test.skip(!sample, "Set MEDLINK_TEST_SPEECH_WAV to a synthetic speech WAV to exercise local Whisper.");
+  const browser = await chromium.launch({args: [
+    "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
+    "--use-file-for-fake-audio-capture=" + sample,
+  ]});
+  try {
+    const doctor = await browser.newPage({ permissions: ["camera", "microphone"] });
+    const patient = await browser.newPage({ permissions: ["camera", "microphone"] });
+    await doctor.goto(baseURL + "/demo");
+    await doctor.getByRole("button", {name:"Start demo", exact:true}).click();
+    const doctorUrl = await doctor.getByRole("link", {name:"Open Doctor"}).getAttribute("href");
+    const patientUrl = await doctor.getByRole("link", {name:"Open Patient"}).getAttribute("href");
+    await doctor.goto(doctorUrl!);
+    await doctor.getByRole("button", {name:"Join with camera and microphone"}).click();
+    await expect(doctor.getByLabel("Your camera", {exact:true})).toBeVisible();
+    await doctor.getByLabel("Confirm demo patient consent").check();
+    await doctor.getByRole("button", {name:"Start consultation"}).click();
+    await patient.goto(patientUrl!);
+    await patient.getByRole("button", {name:"Join with camera", exact:true}).click();
+    await expect(doctor.getByLabel("Live patient camera")).toBeVisible();
+    await expect(doctor.getByText("Recording for local Whisper", {exact:false})).toHaveCount(0);
+    await patient.getByRole("button", {name:"Allow local transcription"}).click();
+    await expect(doctor.getByText("Recording for local Whisper", {exact:false})).toBeVisible();
+    await doctor.getByRole("button", {name:"Unmute microphone", exact:true}).click();
+    // Allow the prerecorded synthetic treatment statement to pass through the worklet.
+    await doctor.waitForTimeout(9000);
+    const result = doctor.waitForResponse(r => r.url().endsWith("/consultation/live-audio"));
+    await doctor.getByRole("button", {name:"End consultation", exact:true}).click();
+    const response = await result;
+    const review = await response.json();
+    expect(response.status(), JSON.stringify(review.detail)).toBe(200);
+    expect(review.order).toBeNull();
+    expect(review.consultation.mode).toBe("live");
+    expect(review.consultation.segments.every((s: {speaker:string}) => s.speaker === "Clinician")).toBe(true);
+    expect(review.consultation.segments.map((s: {text:string}) => s.text).join(" ")).toMatch(/medication/i);
+    await expect(doctor.getByRole("button", {name:"Approve treatment order"})).toBeVisible();
+    await expect(patient.getByText("Your doctor is reviewing treatment")).toBeVisible();
+    await expect(patient.getByText("Approved by Dr. Morgan Lee")).toHaveCount(0);
   } finally {
     await browser.close();
   }

@@ -7,6 +7,8 @@ Start the local server and open `/docs` for generated request schemas. `POST /ap
 | GET (workspace root) | Any matching role | Revision and role-specific snapshot. Patient sees the approved order, options, booking and timeline. |
 | POST /consultation/start | Clinician | Current version and `consent: true`. |
 | POST /consultation/audio | Clinician | Raw mono 16 kHz 16-bit PCM WAV after consent. Returns actual local text for speaker review. |
+| POST /consultation/recording-consent | Patient | Explicit permission for local live-call transcription on the current visit. |
+| POST /consultation/live-audio | Clinician | After hang-up with both consents, submit up to two minutes of stereo 16 kHz PCM WAV (Doctor channel first). Local Whisper produces timestamped speaker turns and opens a private draft. |
 | POST /consultation/finalize | Clinician | Version, mode (replay, paste or audio) and synthetic transcript for non-replay sources. Returns grounded draft, evidence and provider. |
 | POST /orders/O-001/approve | Clinician | Version and selected items with product ID, quantity and explicit instructions. Dose, strength and form are optional. |
 | POST /location | Patient | Version and one supported synthetic district. Returns ranked current options. |

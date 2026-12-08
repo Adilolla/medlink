@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { Action, Bundle, DraftItem, Item, State } from "./api";
 import { useCallMedia, StreamVideo } from "./CallMedia";
+import { useCallRecording } from "./CallRecording";
 import { Card, DrugIcon, Empty, Tag, stamp, time } from "./ui";
 
 type Props = {
@@ -72,6 +73,13 @@ export function Clinician({ state, bundle, act, busy, audio }: Props) {
   const media = useCallMedia(bundle, "clinician", ending || review || approved || !!visit.camera_ended);
   const [webcamMode, setWebcamMode] = useState(!!visit.camera_ended);
   const cameraEnded = !!visit.camera_ended;
+  const patientConsent = !!visit.patient_recording_consent_at;
+  const recording = useCallRecording(
+    live && !!visit.live_audio && patientConsent && !cameraEnded && !ending,
+    media.local, media.remote,
+  );
+  const [recordingClip, setRecordingClip] = useState<Blob | null>(null);
+  const liveTranscript = visit.mode === "live";
   async function joinCamera() {
     if (await media.start()) { setWebcamMode(true); setMode("paste"); player.current?.pause(); }
   }
@@ -89,26 +97,45 @@ export function Clinician({ state, bundle, act, busy, audio }: Props) {
       : visit.segments;
   async function begin() {
     setError("");
-    if (await act("consultation/start", { consent })) {
-      setCallSettings(mode !== "replay");
+    if (await act("consultation/start", { consent, live_audio: webcamMode })) {
+      setCallSettings(mode !== "replay" && !webcamMode);
       if (mode === "replay") await player.current?.play().catch(() => setError("Press Play to start the recording."));
     }
   }
   async function finish() {
     player.current?.pause();
-    media.stop();
-    if (webcamMode && live) {
-      if (!cameraEnded && !(await act("call/end"))) return;
-      if (input.trim().length < 20) { setCallSettings(true); setError("Camera call ended. Add a fictional speaker-labelled transcript to prepare treatment review."); return; }
-    }
     setAssistantOpen(true);
     setAssistantTab("treatment");
     setError("");
-    setCallSettings(false);
     setEnding(true);
     try {
-      const ok = await act("consultation/finalize", { mode, transcript: input });
-      if (!ok && live && mode !== "replay") setCallSettings(true);
+      let clip = recordingClip;
+      if (webcamMode && live && !cameraEnded) {
+        clip = await recording.finish();
+        if (clip) setRecordingClip(clip);
+      }
+      media.stop();
+      if (webcamMode && live && !cameraEnded && !(await act("call/end"))) return;
+      if (webcamMode && live && clip && input.trim().length < 20) {
+        if (await act("consultation/live-audio", clip)) {
+          setRecordingClip(null);
+          setCallSettings(false);
+        } else {
+          setCallSettings(true);
+        }
+        return;
+      }
+      if (webcamMode && live && input.trim().length < 20) {
+        setCallSettings(true);
+        setError("No consented call audio was available. Paste a fictional speaker-labelled transcript to continue.");
+        return;
+      }
+      setCallSettings(false);
+      const ok = await act("consultation/finalize", {
+        mode: liveTranscript ? "live" : mode, transcript: input,
+      });
+      if (ok) setRecordingClip(null);
+      else if (live && mode !== "replay") setCallSettings(true);
     } finally {
       setEnding(false);
     }
@@ -188,15 +215,21 @@ export function Clinician({ state, bundle, act, busy, audio }: Props) {
                   </>}
                 </div>
               )}
-              {webcamMode && !review && !approved && <small className="live-transcript-note">Live camera · no recording. Add a fictional speaker-labelled transcript in settings before ending.</small>}
-              {scheduled && <label className="call-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)}/> <span>Confirm demo patient consent</span></label>}
+              {webcamMode && !cameraEnded && !review && !approved && <small className="live-transcript-note" role="status">{recording.status === "recording"
+                ? "Recording for local Whisper · 2-minute limit · muted speech excluded"
+                : recording.status === "limit" ? "Recording limit reached · the call can continue"
+                : recording.status === "unavailable" ? "Recording unavailable · transcript paste is available after the call"
+                : patientConsent && live && !visit.live_audio ? "Local transcription was not enabled for this visit · transcript paste is available"
+                : patientConsent ? "Local transcription permitted · waiting for both audio connections"
+                : "Local Whisper records after Doctor and Patient consent."}</small>}
+              {scheduled && <label className="call-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)}/> <span>Confirm demo patient consent{webcamMode && " for local audio transcription"}</span></label>}
               <div className="video-toolbar" aria-label="Call controls">
                 <button className="video-control" aria-label={media.local ? "Turn camera off" : "Join with camera and microphone"} title={media.local ? "Turn camera off" : "Join with camera and microphone (muted initially)"} disabled={media.starting || cameraEnded || (live && mode === "replay")} onClick={() => media.local ? media.stop() : void joinCamera()}>{media.local ? <Video size={19}/> : <VideoOff size={19}/>}</button>
                 {media.local && <button className="video-control" aria-label={media.mic ? "Mute microphone" : "Unmute microphone"} onClick={media.toggleMic}>{media.mic ? <Mic size={19}/> : <MicOff size={19}/>}</button>}
                 <button className="video-control" aria-label="Call settings" aria-expanded={callSettings} aria-controls="call-settings" onClick={() => setCallSettings(!callSettings)} title="Call settings"><Settings2 size={19}/></button>
                 {scheduled ? <button className="join-call" disabled={!consent || busy} onClick={begin}><Video size={18}/> Start consultation</button> : live && <>
                   {mode === "replay" && <><button className="video-control" aria-label={playing ? "Pause playback" : "Play recording"} title={playing ? "Pause recording" : "Play recording"} disabled={!visit.consent || busy} onClick={() => playing ? player.current?.pause() : void player.current?.play().catch(() => setError("Audio playback unavailable."))}>{playing ? <Pause size={18}/> : <Play size={18}/>}</button><input className="call-seek" aria-label="Recording position" type="range" min={0} max={duration || 1} step=".1" value={position} disabled={!visit.consent || busy} onChange={(e) => { if (player.current) player.current.currentTime = +e.target.value; }}/></>}
-                  <button className="hang-up" aria-label={cameraEnded ? "Review treatment" : "End consultation"} title={cameraEnded ? "Review treatment" : "End consultation"} disabled={busy || audioBusy || (mode !== "replay" && input.trim().length < 20 && (!webcamMode || cameraEnded))} onClick={finish}><PhoneOff size={21}/><span>{cameraEnded ? "Review treatment" : "End call"}</span></button>
+                  <button className="hang-up" aria-label={cameraEnded ? "Review treatment" : "End consultation"} title={cameraEnded ? "Review treatment" : "End consultation"} disabled={busy || audioBusy || (mode !== "replay" && input.trim().length < 20 && (!webcamMode || (cameraEnded && !recordingClip)))} onClick={finish}><PhoneOff size={21}/><span>{cameraEnded ? "Review treatment" : "End call"}</span></button>
                 </>}
               </div>
             </div>
@@ -216,7 +249,7 @@ export function Clinician({ state, bundle, act, busy, audio }: Props) {
         >
           <div className="panel-meta">
             <span className="dot" />
-            {mode === "replay"
+            {liveTranscript ? "Live call transcript · local Whisper" : mode === "replay"
               ? "Timestamped fixture replay"
               : mode === "audio"
                 ? "Audio transcript · clinician-reviewed text"

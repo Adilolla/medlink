@@ -20,6 +20,8 @@ export type Item = {
   requires_appointment?: boolean;
 };
 export type Visit = {
+  live_audio?: boolean;
+  patient_recording_consent_at?: string;
   camera_ended?: boolean;
   phase: "scheduled" | "in session" | "review" | "approved";
   consent: boolean;
@@ -69,6 +71,7 @@ export type State = {
   timeline: { kind: string; message: string; at: string }[];
   consultation?: Visit;
   camera_ended?: boolean;
+  patient_recording_consent?: boolean;
   visit_phase?: Visit["phase"];
   replay?: Segment[];
   provisional?: { after: number; product: string }[];
@@ -105,7 +108,7 @@ export type State = {
 };
 export type Action = (
   path: string,
-  data?: Record<string, unknown>,
+  data?: Record<string, unknown> | Blob,
 ) => Promise<boolean>;
 const apiRoot = (import.meta.env.VITE_API_URL ?? "") + "/api/workspaces";
 async function json<T>(url: string, init?: RequestInit): Promise<T> {
@@ -137,9 +140,9 @@ export function change(
     method: "POST",
     headers: {
       Authorization: "Bearer " + bundle.roles[role],
-      "Content-Type": "application/json",
+      "Content-Type": body instanceof Blob ? body.type : "application/json",
     },
-    body: JSON.stringify(body),
+    body: body instanceof Blob ? body : JSON.stringify(body),
   });
 }
 export function upload(bundle: Bundle, role: Role, file: File) {
